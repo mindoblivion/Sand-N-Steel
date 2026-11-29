@@ -272,7 +272,7 @@ export const ALL_OPPONENTS: OpponentConfig[] = [
   },
   // CH-4 — new rivals, appended within their tier so the roster stays tier-then-
   // rung ordered (the order `intelTargets` and `PRIMUS_PALUS_LADDER` read).
-  // Tier 2 ladder: Cassius (1), Brutus (2), Naija (3), Ignis (4).
+  // Tier 2 ladder: Cassius (1), Brutus (2), Naija (3), Ignis (4), Kaeso (5).
   {
     id: 'opp_brutus_anvil',
     name: 'Brutus "The Anvil"',
@@ -392,6 +392,53 @@ export const ALL_OPPONENTS: OpponentConfig[] = [
     phase2WeaponType: 'mace',
     // COMBAT-4 — Ignis is a dimachaerus; he fights in the dual-blade body.
     characterModel: 'dimachaerus',
+  },
+  // KAESO-1 — Kaeso Falco, "the Falcon": the signature rival enters the
+  // ladder as a fightable Tier 2 Secutor — the one class no named ladder
+  // rival uses. Sold to the rival Ludus Magnus in the second season, so he
+  // wears black and crimson; default rig + colours, as Marcus uses (no new
+  // GLB). Tier 2 is the earliest tier where his Mercy/Glory choice can fire
+  // (`MERCY_MIN_TIER = 2`), and grudge rematches carry him forward. The
+  // full rival system (ledger, adaptation, Codex page, Destined Bout, helm)
+  // is Update 1 — this row is the fightable rival, not the system.
+  // Rung 5, after the tier boss: `fightIndex` is ordering/display only (tier
+  // advancement keys on boss identity), and Ignis's rung 4 is pinned (CH-4),
+  // so no existing rung moves for him.
+  {
+    id: 'opp_kaeso_falco',
+    name: 'Kaeso Falco',
+    title: 'The Falcon of Ludus Magnus',
+    tier: 2,
+    fightIndex: 5,
+    difficulty: 'veteran',
+    weaponType: 'sword_shield',
+    personality: 'Aggressive',
+    armatura: 'secutor',
+    // KAESO-1 — `falcon_press`: after a landed quick he finishes with one
+    // thrust; after blocking he holds the high guard; while the player blocks
+    // he chips the guard with the short sword. He never retreats.
+    regularBehavior: 'falcon_press',
+    recommendedLevel: 5,
+    stats: {
+      strength: 16,
+      agility: 15,
+      staminaMax: 125,
+      staminaRegen: 21,
+      defense: 8,
+      healthMax: 200,
+    },
+    skinColor: '#b07d62',
+    hairColor: '#1c1917',
+    tunicColor: '#111827',
+    armorColor: '#991b1b',
+    aggression: 0.8,
+    blockChance: 0.6,
+    steelDelta: DEFAULT_STEEL_DELTA,
+    dodgeChance: 0.25,
+    rewardGold: 190,
+    rewardFame: 60,
+    rewardXp: 190,
+    clothingStyle: 'gladiator_sash',
   },
 
   // TIER 3
