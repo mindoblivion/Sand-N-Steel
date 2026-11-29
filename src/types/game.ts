@@ -73,7 +73,11 @@ export type RegularBehavior =
   /** Centurion Drusus: in the middle stamina band, blocks instead of a tired quick. */
   | 'measured_guard'
   /** Kallias of Sparta: inside half his spear's reach, steps back to the tip. */
-  | 'hold_the_tip';
+  | 'hold_the_tip'
+  /** His press: after a landed quick he finishes with one thrust; after
+   * blocking he holds the high guard; while the player blocks he chips the
+   * guard with the short sword. He never retreats. */
+  | 'falcon_press';
 
 /**
  * D-3 — Varro's false telegraph, as data (boss-rosters.md Part A).
