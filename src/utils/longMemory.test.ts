@@ -634,7 +634,7 @@ describe('D-5 §J — the whole roster, after every D-slice', () => {
     }
   });
 
-  test('all eighteen rows survive a full power-spam bout byte-identical', () => {
+  test('all nineteen rows survive a full power-spam bout byte-identical', () => {
     const before = JSON.stringify(ALL_OPPONENTS);
     const state = readAll(mix(9, 1));
     const profile = longMemoryProfile(cfg(), base(), state);
@@ -644,8 +644,9 @@ describe('D-5 §J — the whole roster, after every D-slice', () => {
     // plus the Deserter). `LADDER_OPPONENTS` and `FEATURE_BOUT_OPPONENTS` are
     // unchanged: both fences now exclude `bountyBout` rows.
     // TIER-8 appends Scaevola, the sixth feature bout, after Hermas.
-    expect(ALL_OPPONENTS.length).toBe(24);
-    expect(LADDER_OPPONENTS.length).toBe(12);
+    // KAESO-1 appends Kaeso to the ladder, so the roster is 25 and the ladder 13.
+    expect(ALL_OPPONENTS.length).toBe(25);
+    expect(LADDER_OPPONENTS.length).toBe(13);
     expect(FEATURE_BOUT_OPPONENTS.length).toBe(6);
   });
 

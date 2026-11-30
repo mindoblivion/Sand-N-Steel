@@ -257,6 +257,40 @@ export function applyRegularBehavior(input: RegularBehaviorInput): CombatActionT
       if (input.oppPositionZ - HIT_AND_RUN_RETREAT_M <= HIT_AND_RUN_REAR_BOUND_M) return null;
       return 'retreat';
     }
+    case 'falcon_press': {
+      // Kaeso Falco, "the Falcon" — pressure without pause, from his profile:
+      // a high guard, a short sword, and footwork that never retreats in a
+      // straight line. Three windows, all deterministic — the thrust is
+      // practiced ten thousand times, the guard is a stance, the chip is a
+      // cadence — so no table and no rng: the doctrine's readable enemy is
+      // one whose answer the player can learn and counter.
+      // (1) The thrust: his quick just LANDED, so the pressure told — he
+      // finishes with one thrust (a power, announced exactly like every
+      // other power, so the player blocks it or eats it knowingly). The
+      // mirror of Flaccus, who steps back after a landed quick; Kaeso steps
+      // in. A power he cannot afford is never downgraded — null, and the
+      // ladder's choice stands.
+      const last = input.lastAction;
+      if (last?.action === 'quick_attack' && last.landed) {
+        return canAfford('power_attack', input.stamina, input.lightCost, input.heavyCost)
+          ? 'power_attack'
+          : null;
+      }
+      // (2) The high guard: he just blocked a player attack, so he holds
+      // the guard instead of answering hard (Brutus's anvil answers with
+      // power; Kaeso absorbs, and the ring gets smaller). A block costs
+      // nothing, so the stamina guard is trivially met.
+      if (input.blockedPlayerAttack) return 'shield_block';
+      // (3) The chip: the player is blocking, so he works the short sword
+      // on the guard — a quick, never a taunt, never a retreat. (Marcus
+      // smashes the shield with power; Kaeso chips it with quick.)
+      if (input.playerBlocking) {
+        return canAfford('quick_attack', input.stamina, input.lightCost, input.heavyCost)
+          ? 'quick_attack'
+          : null;
+      }
+      return null;
+    }
     default:
       return null;
   }

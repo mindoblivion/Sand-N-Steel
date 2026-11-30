@@ -453,8 +453,8 @@ describe('STORY-4b §F — the seven fences', () => {
       expect(opponent.fightIndex).toBe(0);
       expect(LADDER_OPPONENTS.map((entry) => entry.id)).not.toContain(opponent.id);
     }
-    // The shipped ladder is exactly the twelve it was.
-    expect(LADDER_OPPONENTS).toHaveLength(12);
+    // The shipped ladder is exactly the thirteen it is (KAESO-1 adds Kaeso after Ignis).
+    expect(LADDER_OPPONENTS).toHaveLength(13);
   });
 });
 

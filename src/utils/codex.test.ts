@@ -81,14 +81,15 @@ const ids = (entries: { id: string }[]): string[] => entries.map((entry) => entr
 describe('A5 §A — the datasets and the R1 denominators', () => {
   test('the five denominators are the shipped datasets, not literals', () => {
     expect(CODEX_DENOMINATORS).toEqual({
-      gladiators: 25,
+      gladiators: 26,
       bosses: 10,
       horses: 3 + CHARIOT_PARTS.length,
       arms: ITEMS_DB.length,
       city: HUB_LOCATIONS.length,
     });
     // The measured sizes this branch ships (a change here is a real dataset change).
-    expect(ALL_OPPONENTS.length).toBe(24);
+    // KAESO-1 appends Kaeso to the ladder, so the roster is 25 and Gladiators 26.
+    expect(ALL_OPPONENTS.length).toBe(25);
     expect(CODEX_GLADIATOR_ROWS.length).toBe(ALL_OPPONENTS.length + 1);
     expect(CHARIOT_PARTS.length).toBe(17);
     expect(ITEMS_DB.length).toBe(44);
@@ -120,10 +121,10 @@ describe('A5 §B — Gladiators, defeated or not yet faced', () => {
       }),
       'gladiators',
     )!;
-    expect(page.total).toBe(25);
+    expect(page.total).toBe(26);
     expect(page.groups.map((group) => group.id)).toEqual(['ladder', 'yard', 'feature', 'bounty']);
     const entries = page.groups.flatMap((group) => group.entries);
-    expect(entries.length).toBe(25);
+    expect(entries.length).toBe(26);
     expect(entries.filter((entry) => entry.found).map((entry) => entry.id)).toEqual([
       'opp_marcus',
       DOCTORE_TEST_OPPONENT.id,
@@ -284,10 +285,10 @@ describe('A5 §F — The City: every hub walked', () => {
 });
 
 describe('A5 §G — the percentage and the laurel', () => {
-  test('a page is floor(touched / dataset), so 24 of 25 is 96%, never 100', () => {
-    const allButOne = CODEX_GLADIATOR_ROWS.slice(0, 24).map((opponent) => opponent.id);
+  test('a page is floor(touched / dataset), so 25 of 26 is 96%, never 100', () => {
+    const allButOne = CODEX_GLADIATOR_ROWS.slice(0, 25).map((opponent) => opponent.id);
     const page = codexPage(profileWith({ defeatedOpponentIds: allButOne }), 'gladiators')!;
-    expect(page.touched).toBe(24);
+    expect(page.touched).toBe(25);
     expect(page.percent).toBe(96);
     expect(page.laurel).toBe(false);
   });

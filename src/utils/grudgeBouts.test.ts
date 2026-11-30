@@ -152,6 +152,30 @@ describe('C-8.70C §A — the rematch is GENERATED from the base row', () => {
     }
   });
 
+  test('KAESO-1 — the Falcon comes back: a grudge generates from his row at Tier 3', () => {
+    const kaeso = byId('opp_kaeso_falco');
+    expect(isGrudgeBase(kaeso)).toBe(true);
+    const generated = buildGrudgeOpponent(kaeso, 'power');
+    expect(generated).not.toBeNull();
+    expect(generated!.id).toBe('grudge_opp_kaeso_falco');
+    expect(grudgeTierOf(kaeso)).toBe(3);
+    expect(JSON.stringify(generated!.stats)).toBe(JSON.stringify(kaeso.stats));
+    // The published power shift, inside the caps: he braces against power.
+    expect(generated!.aggression).toBeCloseTo(0.75, 10);
+    expect(generated!.blockChance).toBeCloseTo(0.7, 10);
+    // …and the card offers it once the player's tier reaches Tier 3.
+    const profile = base({
+      defeatedOpponentIds: ['opp_kaeso_falco'],
+      currentTier: 3,
+      grudges: { opp_kaeso_falco: { dominant: 'power' } },
+    });
+    const statuses = grudgeBoutStatuses(profile);
+    expect(statuses.map((s) => s.base.id)).toContain('opp_kaeso_falco');
+    const status = statuses.find((s) => s.base.id === 'opp_kaeso_falco')!;
+    expect(status.grudgeTier).toBe(3);
+    expect(status.open).toBe(true);
+  });
+
   test('the shift is the published one, inside the caps and the clamp', () => {
     for (const row of REGULARS) {
       for (const cls of CLASSES) {
