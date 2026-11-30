@@ -361,12 +361,13 @@ const tierRoster = (tier: number) =>
     .map((opponent) => opponent.id);
 
 describe('CH-4 §C — the ladder order the design intends', () => {
-  test('tiers 2 and 3 now list FOUR fights each, in ladder order', () => {
+  test('tier 2 lists FIVE fights and tier 3 lists FOUR, in ladder order', () => {
     expect(tierRoster(2)).toEqual([
       'opp_hoplite',
       'opp_brutus_anvil',
       'opp_naija_fisher',
       'opp_ignis_boss',
+      'opp_kaeso_falco',
     ]);
     expect(tierRoster(3)).toEqual([
       'opp_centurion_drusus',
@@ -500,13 +501,13 @@ describe('CH-4 §C — the ladder order the design intends', () => {
   });
 
   test('the roster grew by the four rivals and D-1 five feature bouts — nothing was removed', () => {
-    // 12 ladder rows (the CH-4 roster) + D-1's five feature bouts, appended.
+    // 13 ladder rows (the CH-4 roster, KAESO-1 adds Kaeso after Ignis) + D-1's five feature bouts, appended.
     // STORY-4b — the Bounty Hall board appends six rows to the roster (five rungs
     // plus the Deserter). `LADDER_OPPONENTS` and `FEATURE_BOUT_OPPONENTS` are
     // unchanged: both fences now exclude `bountyBout` rows.
     // TIER-8 appends Scaevola, the sixth feature bout, after Hermas.
-    expect(ALL_OPPONENTS.length).toBe(24);
-    expect(LADDER_OPPONENTS.length).toBe(12);
+    expect(ALL_OPPONENTS.length).toBe(25);
+    expect(LADDER_OPPONENTS.length).toBe(13);
     const ids = ALL_OPPONENTS.map((opponent) => opponent.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const rival of ['opp_brutus_anvil', 'opp_naija_fisher', 'opp_kallias_sparta', 'opp_pale_twins']) {
@@ -828,5 +829,60 @@ describe('CH-4 §H — COMBAT-4: the five signature opponents fight in distinct 
     expect(byId.get('opp_aurelius_boss')!.characterModel).toBe('aurelius_champion');
     // Marcus carries no field: his Roman body is the catalogue default.
     expect(byId.get('opp_marcus')!.characterModel).toBeUndefined();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// KAESO-1 — the Falcon enters the ladder
+// ════════════════════════════════════════════════════════════════════════════
+
+describe('KAESO-1 — Kaeso Falco fights at Tier 2 as a Secutor', () => {
+  test('the row exists, as a Tier 2 regular in the Secutor class', () => {
+    const kaeso = byId('opp_kaeso_falco');
+    expect(kaeso.name).toBe('Kaeso Falco');
+    expect(kaeso.title).toBe('The Falcon of Ludus Magnus');
+    expect(kaeso.tier).toBe(2);
+    expect(kaeso.fightIndex).toBe(5);
+    expect(kaeso.difficulty).toBe('veteran');
+    expect(kaeso.weaponType).toBe('sword_shield');
+    expect(kaeso.personality).toBe('Aggressive');
+    expect(kaeso.armatura).toBe('secutor');
+    expect(kaeso.regularBehavior).toBe('falcon_press');
+    expect(kaeso.recommendedLevel).toBe(5);
+    expect(kaeso.isBoss).toBeUndefined();
+    expect(kaeso.featureBout).toBeUndefined();
+    expect(kaeso.bountyBout).toBeUndefined();
+    // Ludus Magnus dresses him in black and crimson.
+    expect(kaeso.tunicColor).toBe('#111827');
+    expect(kaeso.armorColor).toBe('#991b1b');
+    // A Tier 2 regular's band: above Naija, below the tier boss Ignis.
+    expect({ ...kaeso.stats }).toEqual({
+      strength: 16,
+      agility: 15,
+      staminaMax: 125,
+      staminaRegen: 21,
+      defense: 8,
+      healthMax: 200,
+    });
+    expect(kaeso.rewardGold).toBe(190);
+    expect(kaeso.rewardFame).toBe(60);
+    expect(kaeso.rewardXp).toBe(190);
+    // Default rig + colours, as Marcus uses: no new GLB, no characterModel.
+    expect(kaeso.characterModel).toBeUndefined();
+    expect(getEnemyCharacterAsset(kaeso.characterModel)).toBe('/models/arena_roman.glb');
+  });
+
+  test('he is a ladder rung, after the tier boss in ladder order', () => {
+    expect(LADDER_OPPONENTS.map((o) => o.id)).toContain('opp_kaeso_falco');
+    expect(PRIMUS_PALUS_LADDER.map((o) => o.id).indexOf('opp_kaeso_falco')).toBeGreaterThan(
+      PRIMUS_PALUS_LADDER.map((o) => o.id).indexOf('opp_ignis_boss'),
+    );
+    // No existing rung moved for him: the Tier 2 order is unchanged ahead of him.
+    expect(tierRoster(2).slice(0, 4)).toEqual([
+      'opp_hoplite',
+      'opp_brutus_anvil',
+      'opp_naija_fisher',
+      'opp_ignis_boss',
+    ]);
   });
 });

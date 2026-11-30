@@ -189,27 +189,35 @@ function base(overrides: Partial<PlayerProfile> = {}): PlayerProfile {
 // ════════════════════════════════════════════════════════════════════════════
 
 describe('D-1 §A — the append touched no pre-existing row', () => {
-  test('the roster is the twelve pre-D-1 rows followed by six feature bouts and six bounty rows', () => {
+  // The pre-D-1 rows, by id — KAESO-1 inserts Kaeso among the ladder (9th row in
+  // file order, after Ignis), so the old roster is no longer a contiguous slice.
+  const PRE_D1_IDS = new Set((PRE_D1_OPPONENTS as OpponentConfig[]).map((row) => row.id));
+  const preD1Rows = () => ALL_OPPONENTS.filter((row) => PRE_D1_IDS.has(row.id));
+
+  test('the roster is the twelve pre-D-1 rows (Kaeso among the ladder) followed by six feature bouts and six bounty rows', () => {
     expect(PRE_D1_OPPONENTS.length).toBe(12);
     // STORY-4b — the Bounty Hall board appends six rows to the roster (five rungs
     // plus the Deserter). `LADDER_OPPONENTS` and `FEATURE_BOUT_OPPONENTS` are
     // unchanged: both fences now exclude `bountyBout` rows.
-    expect(ALL_OPPONENTS.length).toBe(24);
-    expect(LADDER_OPPONENTS.length).toBe(12);
+    // KAESO-1 appends Kaeso to the ladder, so the roster is 25 and the ladder 13.
+    expect(ALL_OPPONENTS.length).toBe(25);
+    expect(LADDER_OPPONENTS.length).toBe(13);
     expect(FEATURE_BOUT_OPPONENTS.length).toBe(6);
-    // The order is the append: the first twelve ARE the old roster, in order.
-    expect(ALL_OPPONENTS.slice(0, 12).map((opponent) => opponent.id)).toEqual(
+    // The order is the append: the twelve pre-D-1 rows are still in order, by id —
+    // Kaeso sits among the ladder rows, after Ignis, and does not disturb them.
+    expect(preD1Rows().map((opponent) => opponent.id)).toEqual(
       (PRE_D1_OPPONENTS as OpponentConfig[]).map((opponent) => opponent.id),
     );
     // STORY-4b — the Feature Bouts are still the block immediately after the old
     // roster, in Part A's order; TIER-8 appends Scaevola after Hermas, and the
-    // Bounty Hall's six rows follow him.
-    expect(ALL_OPPONENTS.slice(12, 17).map((opponent) => opponent.id)).toEqual(
+    // Bounty Hall's six rows follow him. KAESO-1 shifts the block by one (Kaeso
+    // is the 9th row in file order), so the block now starts at index 13.
+    expect(ALL_OPPONENTS.slice(13, 18).map((opponent) => opponent.id)).toEqual(
       PART_A.map((bout) => bout.id),
     );
-    expect(ALL_OPPONENTS[17].id).toBe('opp_scaevola_boss');
-    expect(ALL_OPPONENTS.slice(18)).toHaveLength(6);
-    expect(ALL_OPPONENTS.slice(18).every((opponent) => opponent.bountyBout === true)).toBe(true);
+    expect(ALL_OPPONENTS[18].id).toBe('opp_scaevola_boss');
+    expect(ALL_OPPONENTS.slice(19)).toHaveLength(6);
+    expect(ALL_OPPONENTS.slice(19).every((opponent) => opponent.bountyBout === true)).toBe(true);
   });
 
   test('every pre-existing row is byte-identical apart from C-8.70C’s steelDelta and REGULARS-1’s regularBehavior', () => {
@@ -218,17 +226,20 @@ describe('D-1 §A — the append touched no pre-existing row', () => {
     // and the one new field is asserted to carry the published default.
     // REGULARS-1 rebases it the same way: `regularBehavior` is stripped from
     // the comparison and asserted below to carry the briefed behavior on the
-    // eight rows that have one (and to be absent on the other four).
+    // nine rows that have one (and to be absent on the other four).
     // REGULARS-2 adds the three guards to the same map; the strip itself is
     // unchanged, still generic over `regularBehavior`.
+    // KAESO-1 adds Kaeso's `falcon_press` to the same map; the comparison is by
+    // id now (Kaeso sits among the ladder rows, so slice(0, 12) no longer spans
+    // the old roster), and no pre-existing row may change.
     const withoutNewFields = (row: OpponentConfig) => {
       const { steelDelta: _steelDelta, regularBehavior: _regularBehavior, ...rest } = row;
       return rest;
     };
     expect(
-      JSON.stringify(ALL_OPPONENTS.slice(0, 12).map(withoutNewFields)),
+      JSON.stringify(preD1Rows().map(withoutNewFields)),
     ).toBe(JSON.stringify((PRE_D1_OPPONENTS as OpponentConfig[]).map(withoutNewFields)));
-    for (const row of ALL_OPPONENTS.slice(0, 12)) {
+    for (const row of preD1Rows()) {
       expect(row.steelDelta).toEqual({ aggression: 0.05, blockChance: 0.05 });
     }
     const behaviors: Record<string, string | undefined> = {
@@ -236,12 +247,16 @@ describe('D-1 §A — the append touched no pre-existing row', () => {
       opp_flaccus: 'hit_and_run',
       opp_brutus_anvil: 'anvil_answers',
       opp_naija_fisher: 'fishers_press',
+      opp_kaeso_falco: 'falcon_press',
       opp_pale_twins: 'twin_tempo',
       opp_hoplite: 'wall_closes',
       opp_centurion_drusus: 'measured_guard',
       opp_kallias_sparta: 'hold_the_tip',
     };
-    for (const row of ALL_OPPONENTS.slice(0, 12)) {
+    const behaviorRows = ALL_OPPONENTS.filter(
+      (row) => PRE_D1_IDS.has(row.id) || row.id === 'opp_kaeso_falco',
+    );
+    for (const row of behaviorRows) {
       expect(row.regularBehavior, row.id).toBe(behaviors[row.id]);
     }
   });

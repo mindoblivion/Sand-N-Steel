@@ -105,9 +105,9 @@ export function isRivalSpared(
 
 /**
  * The ladder's NAMED REGULARS at Tier 2 or higher — Cassius, Brutus, Naija,
- * Drusus, Kallias and the Pale Twins, derived from the roster itself (`tier >=
- * MERCY_MIN_TIER`, not a boss, not a Feature Bout).  No row's id is written in
- * this file, so a future roster edit moves the population with the data.
+ * Kaeso, Drusus, Kallias and the Pale Twins, derived from the roster itself
+ * (`tier >= MERCY_MIN_TIER`, not a boss, not a Feature Bout).  No row's id is
+ * written in this file, so a future roster edit moves the population with the data.
  */
 const MERCY_ROSTER: readonly OpponentConfig[] = LADDER_OPPONENTS.filter(
   (row) => row.isBoss !== true && row.featureBout !== true && Math.floor(row.tier) >= MERCY_MIN_TIER

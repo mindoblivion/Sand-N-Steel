@@ -352,8 +352,9 @@ describe('STORY-5b §C — the exhibitions', () => {
     expect(LEGEND_EXHIBITIONS.length).toBe(3);
     expect(LEGEND_ECHO_BOUT.key).toBe('echo');
     // No opponent row was added for this slice: the roster is what it was.
-    // (TIER-8 added Scaevola after this slice, so the roster is 24, not 23.)
-    expect(ALL_OPPONENTS.length).toBe(24);
+    // (TIER-8 added Scaevola after this slice, so the roster is 24, not 23;
+    // KAESO-1 adds Kaeso after Ignis, so the roster is 25, not 24.)
+    expect(ALL_OPPONENTS.length).toBe(25);
 
     for (const bout of LEGEND_BOUTS) {
       const row = legendBoutBaseRow(bout);

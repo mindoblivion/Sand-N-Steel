@@ -57,8 +57,8 @@ describe('BRACKET-1 §1 — the wave table', () => {
   test('every ladder rung belongs to exactly one wave, in roster order', () => {
     const rungIds = BRACKET_WAVES.flatMap((wave) => wave.rungs.map((row) => row.id));
     expect(rungIds).toEqual(LADDER_IDS);
-    expect(new Set(rungIds).size).toBe(12);
-    expect(BRACKET_WAVES.map((wave) => wave.rungs.length)).toEqual([2, 1, 3, 1, 3, 1, 1, 0]);
+    expect(new Set(rungIds).size).toBe(13);
+    expect(BRACKET_WAVES.map((wave) => wave.rungs.length)).toEqual([2, 1, 3, 2, 3, 1, 1, 0]);
   });
 
   test('wave 8 holds the two epilogue champions, Scaevola first', () => {
@@ -72,7 +72,7 @@ describe('BRACKET-1 §1 — the wave table', () => {
 
   test('waveForOpponent answers the wave for ladder rows and null for everything else', () => {
     expect(LADDER_OPPONENTS.map((row) => waveForOpponent(row))).toEqual([
-      1, 1, 2, 3, 3, 3, 4, 5, 5, 5, 6, 7,
+      1, 1, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 7,
     ]);
     for (const row of FEATURE_BOUT_OPPONENTS) expect(waveForOpponent(row)).toBeNull();
     for (const row of BOUNTY_BOARD_OPPONENTS) expect(waveForOpponent(row)).toBeNull();

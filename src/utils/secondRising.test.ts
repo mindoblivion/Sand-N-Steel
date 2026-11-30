@@ -352,17 +352,18 @@ describe('§5 — no save change, no boss row changed, the rival untouched', () 
     expect(source('src/types/game.ts')).not.toContain('secondRising');
   });
 
-  test('the rival is untouched: no file in this slice names him or his class', () => {
-    // The forbidden words are the rival's name, his system and his class.
+  test('the rival is untouched except for his own row: no file but the roster names him', () => {
+    // KAESO-1 — the Falcon enters the ladder as a fightable Tier 2 Secutor,
+    // so his name and his class are allowed in the ROSTER ONLY. The
+    // forbidden words are the rival's name, his system and his class.
     // `secutor` is a pre-existing member of the armatura union in game.ts
-    // (line 1067, untouched by this slice), so the game.ts check covers the
-    // other three words and the Scaevola row covers all four.
+    // (untouched by either slice), so the game.ts check covers the other
+    // three words and the Scaevola row covers all four.
     for (const path of [
       'src/data/bossPhases.ts',
       'src/utils/bossPresentation.ts',
       'src/utils/secondRising.ts',
       'src/components/duel/DuelScene.tsx',
-      'src/data/opponents.ts',
     ]) {
       const body = source(path);
       expect(body, path).not.toContain('Kaeso');
@@ -372,7 +373,11 @@ describe('§5 — no save change, no boss row changed, the rival untouched', () 
     expect(source('src/types/game.ts')).not.toContain('Kaeso');
     expect(source('src/types/game.ts')).not.toContain('Falco');
     expect(source('src/types/game.ts')).not.toContain('Aemulus');
-    expect(source('src/data/opponents.ts')).not.toContain('secutor');
+    // The roster names him — and only him: the system (Aemulus) stays fenced
+    // there, and his class stays fenced out of the Scaevola row below.
+    expect(source('src/data/opponents.ts')).not.toContain('Aemulus');
+    expect(source('src/data/opponents.ts')).toContain('Kaeso');
+    expect(source('src/data/opponents.ts')).toContain('secutor');
     const row = source('src/data/opponents.ts').split("id: 'opp_scaevola_boss'")[1].split('STORY-4b')[0];
     expect(row).not.toContain('Kaeso');
     expect(row).not.toContain('Falco');
@@ -380,10 +385,10 @@ describe('§5 — no save change, no boss row changed, the rival untouched', () 
     expect(row).not.toContain('secutor');
   });
 
-  test('the ladder still has exactly twelve rungs and one summit', () => {
-    expect(LADDER_OPPONENTS.length).toBe(12);
+  test('the ladder still has exactly thirteen rungs and one summit', () => {
+    expect(LADDER_OPPONENTS.length).toBe(13);
     expect(FEATURE_BOUT_OPPONENTS.length).toBe(6);
-    expect(ALL_OPPONENTS.length).toBe(24);
+    expect(ALL_OPPONENTS.length).toBe(25);
   });
 });
 

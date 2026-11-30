@@ -18,6 +18,7 @@
  *   §9  Cassius wall_closes (after a clean hit lands on him → brace, deterministic)
  *   §10 Drusus measured_guard (middle stamina band → block, never a tired quick)
  *   §11 Kallias hold_the_tip (inside half reach → retreat, unless he just did)
+ *   §12 Kaeso falcon_press (landed quick → thrust; blocked → guard; player blocks → chip; never retreats)
  *   §X  the wiring, read out of the sources
  *
  * Run with: bun test src/utils/regularBehavior.test.ts
@@ -499,6 +500,91 @@ describe('§11 — Kallias hold_the_tip: he keeps you at the spear’s tip', () 
   test('out of range → null, the advance/taunt branch stands', () => {
     expect(
       applyRegularBehavior(base({ behavior: 'hold_the_tip', distanceM: 1.2, reachM: 3.1, inRange: false })),
+    ).toBeNull();
+  });
+});
+
+// ── §12 — KAESO FALCON PRESS ────────────────────────────────────────────────
+
+describe('§12 — Kaeso falcon_press: pressure without pause', () => {
+  const falcon = (overrides: Partial<RegularBehaviorInput> = {}) =>
+    base({ behavior: 'falcon_press', ...overrides });
+
+  test('after a LANDED quick → one thrust (power), deterministically', () => {
+    const landed = { action: 'quick_attack', landed: true } as const;
+    expect(applyRegularBehavior(falcon({ lastAction: landed }))).toBe('power_attack');
+    // The thrust is practiced, not gambled: the draw cannot change it.
+    expect(applyRegularBehavior(falcon({ lastAction: landed, rng: 0 }))).toBe('power_attack');
+    expect(applyRegularBehavior(falcon({ lastAction: landed, rng: 1 }))).toBe('power_attack');
+  });
+
+  test('the thrust follows a landed blow only — a missed quick, or a power, earns nothing', () => {
+    expect(
+      applyRegularBehavior(falcon({ lastAction: { action: 'quick_attack', landed: false } })),
+    ).toBeNull();
+    expect(
+      applyRegularBehavior(falcon({ lastAction: { action: 'power_attack', landed: true } })),
+    ).toBeNull();
+  });
+
+  test('a thrust he cannot afford is null, never downgraded', () => {
+    expect(
+      applyRegularBehavior(
+        falcon({ lastAction: { action: 'quick_attack', landed: true }, stamina: 10, heavyCost: 22 }),
+      ),
+    ).toBeNull();
+  });
+
+  test('after blocking a player attack → he holds the high guard', () => {
+    expect(applyRegularBehavior(falcon({ blockedPlayerAttack: true }))).toBe('shield_block');
+    // A block costs nothing, so the guard holds on an empty bar too.
+    expect(applyRegularBehavior(falcon({ blockedPlayerAttack: true, stamina: 5 }))).toBe(
+      'shield_block',
+    );
+  });
+
+  test('while the player blocks → he chips the guard with the short sword', () => {
+    expect(applyRegularBehavior(falcon({ playerBlocking: true }))).toBe('quick_attack');
+  });
+
+  test('a chip he cannot afford is null, never downgraded', () => {
+    expect(
+      applyRegularBehavior(falcon({ playerBlocking: true, stamina: 5, lightCost: 10 })),
+    ).toBeNull();
+  });
+
+  test('the thrust outranks the guard and the chip — the finisher comes first', () => {
+    expect(
+      applyRegularBehavior(
+        falcon({
+          lastAction: { action: 'quick_attack', landed: true },
+          blockedPlayerAttack: true,
+          playerBlocking: true,
+        }),
+      ),
+    ).toBe('power_attack');
+  });
+
+  test('he never retreats: the Falcon presses where Flaccus steps back', () => {
+    // After a landed quick Flaccus retreats; Kaeso thrusts.
+    expect(
+      applyRegularBehavior(falcon({ lastAction: { action: 'quick_attack', landed: true } })),
+    ).not.toBe('retreat');
+    expect(applyRegularBehavior(falcon({ blockedPlayerAttack: true }))).not.toBe('retreat');
+    expect(applyRegularBehavior(falcon({ playerBlocking: true }))).not.toBe('retreat');
+    expect(applyRegularBehavior(falcon())).not.toBe('retreat');
+  });
+
+  test('a boss row carrying the behavior → null; out of range → null', () => {
+    expect(
+      applyRegularBehavior(
+        falcon({ isBoss: true, lastAction: { action: 'quick_attack', landed: true } }),
+      ),
+    ).toBeNull();
+    expect(
+      applyRegularBehavior(
+        falcon({ inRange: false, lastAction: { action: 'quick_attack', landed: true } }),
+      ),
     ).toBeNull();
   });
 });

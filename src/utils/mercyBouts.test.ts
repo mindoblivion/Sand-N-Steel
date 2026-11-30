@@ -205,6 +205,7 @@ describe('STORY-4a §B — who is offered mercy (R4-R7)', () => {
       'Cassius the Phalanx',
       'Brutus "The Anvil"',
       'Naija the Fisher',
+      'Kaeso Falco',
       'Centurion Drusus',
       'Kallias of Sparta',
       'The Pale Twins',
@@ -214,6 +215,17 @@ describe('STORY-4a §B — who is offered mercy (R4-R7)', () => {
       expect(isMercyRival(rival(id))).toBe(true);
       expect(mercyOfferFor(fresh(), rival(id), true, 3)?.rivalId).toBe(id);
     }
+  });
+
+  test('KAESO-1 — the Falcon is offered mercy: Tier 2, first defeat, Chapter 3+', () => {
+    const kaeso = rival('opp_kaeso_falco');
+    expect(kaeso.name).toBe('Kaeso Falco');
+    expect(MERCY_RIVAL_IDS).toContain('opp_kaeso_falco');
+    expect(isMercyRival(kaeso)).toBe(true);
+    const offer = mercyOfferFor(fresh(), kaeso, true, 3);
+    expect(offer).not.toBeNull();
+    expect(offer!.rivalId).toBe('opp_kaeso_falco');
+    expect(offer!.rivalName).toBe('Kaeso Falco');
   });
 
   test('a Tier-1 regular never offers (R5)', () => {

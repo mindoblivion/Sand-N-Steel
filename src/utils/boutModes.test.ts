@@ -134,9 +134,10 @@ describe('C-8.70C §B — every row’s base stats are identical in all three mo
     // plus the Deserter). `LADDER_OPPONENTS` and `FEATURE_BOUT_OPPONENTS` are
     // unchanged: both fences now exclude `bountyBout` rows.
     // TIER-8 appends Scaevola, the sixth feature bout, after Hermas.
-    expect(ALL_OPPONENTS.length).toBe(24);
-    // STORY-4b — six more rows, so the full cast plus the Doctore's champion is 25.
-    expect(ROSTER.length).toBe(25);
+    expect(ALL_OPPONENTS.length).toBe(25);
+    // STORY-4b — six more rows, so the full cast plus the Doctore's champion is 26.
+    // KAESO-1 appends Kaeso to the ladder, so the roster is 25, the full cast 26.
+    expect(ROSTER.length).toBe(26);
   });
 
   test('every opponent’s stat block deep-equals across Sand/Steel/Invictus', () => {

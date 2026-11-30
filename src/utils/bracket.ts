@@ -80,7 +80,7 @@ const WAVE_TABLE: readonly {
   { wave: 1, name: 'Blooded', rungIds: ['opp_marcus', 'opp_flaccus'], cardIds: ['opp_marcus', 'opp_flaccus'] },
   { wave: 2, name: 'Proven', rungIds: ['opp_goliath_boss'], cardIds: ['opp_goliath_boss'] },
   { wave: 3, name: 'Rising', rungIds: ['opp_hoplite', 'opp_brutus_anvil', 'opp_naija_fisher'], cardIds: ['opp_hoplite', 'opp_brutus_anvil', 'opp_naija_fisher'] },
-  { wave: 4, name: 'Feared', rungIds: ['opp_ignis_boss'], cardIds: ['opp_ignis_boss'] },
+  { wave: 4, name: 'Feared', rungIds: ['opp_ignis_boss', 'opp_kaeso_falco'], cardIds: ['opp_ignis_boss', 'opp_kaeso_falco'] },
   { wave: 5, name: 'Renowned', rungIds: ['opp_centurion_drusus', 'opp_kallias_sparta', 'opp_pale_twins'], cardIds: ['opp_centurion_drusus', 'opp_kallias_sparta', 'opp_pale_twins'] },
   { wave: 6, name: 'Champion', rungIds: ['opp_valeria_boss'], cardIds: ['opp_valeria_boss'] },
   { wave: 7, name: 'Legend', rungIds: ['opp_aurelius_boss'], cardIds: ['opp_aurelius_boss'] },
