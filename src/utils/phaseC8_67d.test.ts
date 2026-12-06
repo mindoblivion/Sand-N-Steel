@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 import {
   CHARIOT_FORWARD_AXIS,
   CHARIOT_GROUND_Y,
@@ -92,7 +93,12 @@ const LEGACY_CHARIOT_GLB = repo('public/_workspace_chariot.glb');
 const ARENA_GLB = repo('public/_workspace_arena.glb');
 const ROMAN_GLB = repo('public/models/arena_roman.glb');
 
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// COMPRESSION-1A: arena_roman + circus arena GLBs are
+// EXT_meshopt_compression; NodeIO needs the decoder dependency (brief §4).
+await MeshoptDecoder.ready;
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Doc = any;
@@ -860,9 +866,11 @@ describe('C-8.67D §G — the horse-asset inventory: what exists, and what it is
       const root = doc.getRoot();
       expect(root.listSkins().length).toBe(1);
       expect(root.listSkins()[0].listJoints().length).toBe(66);
-      // 178 clips, all humanoid: no gait, trot, canter or gallop anywhere.
+      // 32 clips, all humanoid: no gait, trot, canter or gallop anywhere.
+      // COMPRESSION-1A pruned the 178-clip library to the 32 clips the
+      // runtime can resolve (brief §3.3); intent of this pin is unchanged.
       const clips = root.listAnimations().map((a: Doc) => a.getName());
-      expect(clips.length).toBe(178);
+      expect(clips.length).toBe(32);
       expect(clips.filter((n: string) => /trot|canter|gallop|gait|hoof|neigh/i.test(n))).toEqual([]);
     });
   });

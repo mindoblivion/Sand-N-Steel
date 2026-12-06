@@ -19,7 +19,7 @@ describe('Roman animation inventory harness — development isolation and read-o
 
   test('reads the shipped Roman GLB metadata without entering gameplay or persistence', () => {
     expect(harness).toContain("const MODEL_URL = '/models/arena_roman.glb'");
-    expect(harness).toContain('useGLTF(MODEL_URL)');
+    expect(harness).toContain('useGameGLTF(MODEL_URL)');
     expect(harness).toContain('gltf.animations.map');
     expect(harness).toContain('clip.duration');
     expect(harness).toContain('clip.tracks');

@@ -519,7 +519,7 @@ describe('C. The radius-consumption trace: nothing variant-aware exists to break
   test('the race uses equipped finishes and mounts reinforced wheels only on demand', () => {
     expect(RACE_SCENE_SRC).toContain('applyChariotFinish(scene, getChariotPartByFinish(finish)?.overrides ?? [])');
     expect(RACE_SCENE_SRC).toContain("wheelVariant === 'reinforced' && <RaceChariotKitWheels");
-    expect(RACE_SCENE_SRC).toContain('useGLTF(CHARIOT_WHEEL_KIT_URL)');
+    expect(RACE_SCENE_SRC).toContain('useGameGLTF(CHARIOT_WHEEL_KIT_URL)');
     expect(RACE_SCENE_SRC).toContain('getChariotWheelPlacement(wheelVariant, side)');
     expect(RACE_SCENE_SRC).toContain("wheelVariant !== 'standard'");
     expect(RACE_SCENE_SRC).not.toContain('WHEEL_FIT_VARIANTS');

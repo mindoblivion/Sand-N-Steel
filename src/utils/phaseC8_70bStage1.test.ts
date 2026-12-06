@@ -287,7 +287,7 @@ describe('D. Reuse', () => {
   test('the chariot is the shipping model, through the shipping constants', () => {
     expect(sceneSrc).toContain('CHARIOT_MODEL_SCALE');
     expect(sceneSrc).toContain('CHARIOT_MODEL_URL');
-    expect(sceneSrc).toContain('useGLTF(CHARIOT_MODEL_URL)');
+    expect(sceneSrc).toContain('useGameGLTF(CHARIOT_MODEL_URL)');
     expect(sceneSrc).toContain('CHARIOT_MODEL_SCALE');
     // the path is single-sourced; no literal in the scene's code
     expect(code(sceneSrc)).not.toContain('_workspace_chariot_model_RomanChariot.glb');
@@ -302,7 +302,7 @@ describe('D. Reuse', () => {
   test('the race rendering documentation matches the equipped chariot and horse-team implementation', () => {
     // Pin the live wiring rather than exact prose wrapping in the explanatory header.
     expect(sceneSrc).toContain("wheelVariant === 'reinforced' && <RaceChariotKitWheels");
-    expect(sceneSrc).toContain('const wheelKit = useGLTF(CHARIOT_WHEEL_KIT_URL)');
+    expect(sceneSrc).toContain('const wheelKit = useGameGLTF(CHARIOT_WHEEL_KIT_URL)');
     expect(sceneSrc).toContain('applyChariotFinish(scene, getChariotPartByFinish(finish)?.overrides ?? [])');
     expect(sceneSrc).toContain('applyChariotFinish(object, overrides)');
     expect(sceneSrc).toContain('<RaceHorseTeam teamSize={teamSize}');

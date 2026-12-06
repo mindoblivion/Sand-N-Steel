@@ -806,7 +806,9 @@ describe('G. Scope guard', () => {
       .update(`blob ${GLB_BYTES.length}\0`, 'utf8')
       .update(GLB_BYTES)
       .digest('hex');
-    expect(blob).toBe('d701424aab906c0b6af850cb7874505efe3d4809');
+    // COMPRESSION-1A re-pin: same arena asset, WebP textures +
+    // meshopt-encoded; geometry/transform intent unchanged (brief §4).
+    expect(blob).toBe('234e8981c0bcd9f20e836a4700e0acc6eb5cef4e');
     // C-8.69B derived the arena's Y from the ground plane plus a 0.05 ground
     // clearance, so the pin is the derivation and its operands, not a literal.
     expect(arenaSrc).toContain('export const CIRCUS_ARENA_GROUND_CLEARANCE = 0.05;');
