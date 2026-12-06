@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Sparkles, useGLTF, Html } from '@react-three/drei';
+import { Sparkles, Html } from '@react-three/drei';
+import { preloadGameGLTF } from '../../utils/gameGLTF';
 import * as THREE from 'three';
 import { PlayerProfile, OpponentConfig, FighterState, DuelStatistics, DamageNumber, BoutMode, WeaponType } from '../../types/game';
 import { DuelArena } from '../3d/DuelArena';
@@ -332,7 +333,7 @@ const DuelAdaptiveDpr: React.FC<{
 
 // Preload 3D assets for instant duel startup
 try {
-  CORE_3D_ASSETS.forEach((asset) => useGLTF.preload(asset));
+  CORE_3D_ASSETS.forEach((asset) => preloadGameGLTF(asset));
 } catch (e) {
   // Silent fallback
 }
@@ -1239,7 +1240,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
   }, []);
   useEffect(() => {
     if (beastCfg) {
-      useGLTF.preload(LION_MODEL_URL);
+      preloadGameGLTF(LION_MODEL_URL);
     }
   }, [beastCfg]);
   // Marks the ONE opponent resolution that is the beast's pounce rather than
