@@ -108,6 +108,7 @@ import { shouldAnnounceRegularPower } from '../../utils/regularTelegraph';
 // `src/utils/regularBehavior.ts`), read here where the ladder's chosen
 // action is adjusted before the telegraph overrides.
 import { applyRegularBehavior, type OpponentLastAction } from '../../utils/regularBehavior';
+import { applyAISituationalRead } from '../../utils/aiSituational';
 // TIER-8 — the Second Rising's predicate and rise HP: pure, so the rise
 // branch and the tests call the SAME function.
 import { secondRisingHealth, shouldSecondRise } from '../../utils/secondRising';
@@ -3558,6 +3559,9 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
       }
 
       let chosenAction: CombatActionType = 'quick_attack';
+      // AI-1 — true only when the ladder below reaches its standard draw
+      // (branch 6); the situational read refines that draw and no other.
+      let fromStandardDraw = false;
 
       if (dist > effectiveRange) {
         // Distance is large: Advance or Taunt
@@ -3587,6 +3591,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
           // Player low HP: Finish with Quick Attack
           chosenAction = Math.random() < 0.7 ? 'quick_attack' : 'power_attack';
         } else {
+          fromStandardDraw = true;
           // Standard combat: use the opponent's configured aggression and
           // blockChance to determine the action. See chooseAIStandardAction
           // in combatCalculations.ts for the full probability model. When
@@ -3650,6 +3655,30 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
       });
       if (behaviorAction !== null) {
         chosenAction = behaviorAction;
+      }
+
+      // AI-1 — the situational read. It runs AFTER the identity hook and
+      // BEFORE the telegraph overrides below, so a hook-chosen power is
+      // announced exactly like a ladder-chosen one and no read can ever
+      // throw a silent heavy. It only refines the ladder's standard draw:
+      // every named tactical branch, and any identity behavior, stands.
+      // Two fight-state facts the ladder never reads — the player's stamina
+      // (press the exhausted) and the opponent's own HP (the wounded
+      // gamble) — for every opponent, bosses included.
+      const situationalAction = applyAISituationalRead({
+        fromStandardDraw,
+        behaviorAction,
+        inRange: dist <= effectiveRange,
+        playerStamina: player.stamina,
+        playerQuickCost: getStaminaCost(player.loadout.weapon, true),
+        oppHealth: opp.health,
+        oppHealthMax: opp.stats.healthMax,
+        stamina: opp.stamina,
+        lightCost: oppLightCost,
+        heavyCost: oppHeavyCost,
+      });
+      if (situationalAction !== null) {
+        chosenAction = situationalAction;
       }
 
       // Goliath heavy-attack telegraph: occasionally announce a heavy
