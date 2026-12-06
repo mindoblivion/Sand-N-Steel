@@ -10,11 +10,11 @@
  */
 import React, { Component, Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import type { BeastPose } from '../../utils/beastHunt';
 import { impactAnimationScale, type ImpactState } from './GladiatorMesh';
+import { useGameGLTF } from '../../utils/gameGLTF';
 
 export const LION_MODEL_URL = '/models/lion.glb' as const;
 
@@ -244,7 +244,7 @@ const LionGLB: React.FC<BeastFigureProps> = ({
   wounds = 0,
   impactRef,
 }) => {
-  const gltf = useGLTF(LION_MODEL_URL);
+  const gltf = useGameGLTF(LION_MODEL_URL);
 
   const outerGroupRef = useRef<THREE.Group>(null);
   const recoilGroupRef = useRef<THREE.Group>(null);

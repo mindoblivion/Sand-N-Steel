@@ -2,7 +2,8 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Settings as SettingsIcon, XCircle } from 'lucide-react';
-import { Environment, Lightformer, useGLTF } from '@react-three/drei';
+import { Environment, Lightformer } from '@react-three/drei';
+import { useGameGLTF, preloadGameGLTF } from '../../utils/gameGLTF';
 import { EastCircusArena } from './city/EastCircusArena';
 import { CircusCrowd } from './city/CircusCrowd';
 // Day/Night T1/T2 — the city's phase table, the circus's display-only override, and the
@@ -337,7 +338,7 @@ export interface RaceSceneProps {
 // arena's own GLB is preloaded by EastCircusArena's module, and both entries are
 // already warm when the race is entered from the city.
 try {
-  useGLTF.preload(CHARIOT_MODEL_URL);
+  preloadGameGLTF(CHARIOT_MODEL_URL);
 } catch {
   // Silent fallback — useGLTF will load on demand if preload fails.
 }
@@ -554,7 +555,7 @@ const RaceChariot: React.FC<{
   /** LADDER-1D: the shared rig registry — the player's stamina state lives on its entry, and the effective cap + the per-tick step read it here. */
   registry: React.MutableRefObject<RaceRigRegistry>;
 }> = ({ motion, input, keyboardInput, touchInput, launch, raceState, startedAt, frozen, teamSize, wheelVariant, finish, onFinish, onLapStageChange, totalLaps, staminaDrainMultiplier, onLapChange, rollPath, rollStartedAt, leaderCrossingMs, onLeaderCrossing, effectsRef, registry }) => {
-  const gltf = useGLTF(CHARIOT_MODEL_URL);
+  const gltf = useGameGLTF(CHARIOT_MODEL_URL);
 
   // Clone: `useGLTF` caches one scene per URL and the workshop holds the same
   // entry, so the cached scene is never touched (the workshop's own rule).
@@ -761,7 +762,7 @@ const RaceChariotKitWheels: React.FC<{
   roll: React.MutableRefObject<number>;
   finish: 'stock' | 'charred' | 'gilded' | 'oxblood' | 'triumph' | 'ventive';
 }> = ({ wheelVariant, roll, finish }) => {
-  const wheelKit = useGLTF(CHARIOT_WHEEL_KIT_URL);
+  const wheelKit = useGameGLTF(CHARIOT_WHEEL_KIT_URL);
   const wheelPivots = useRef<(THREE.Group | null)[]>([]);
   const wheels = useMemo(() => {
     const source = wheelKit.scene.getObjectByName(CHARIOT_WHEEL_VARIANTS[wheelVariant].node);
@@ -997,7 +998,7 @@ const RaceRivalChariot: React.FC<{
   /** LADDER-1C: the steward's per-rig effects, written by `RaceIncidentSteward` each frame. */
   effectsRef: React.MutableRefObject<Map<string, IncidentRigEffects>>;
 }> = ({ raceState, startedAt, frozen, competitor, startSide, rollPath, rollStartedAt, fieldIndex, totalLaps, rungId, registry, rivalProgress, effectsRef }) => {
-  const gltf = useGLTF(CHARIOT_MODEL_URL);
+  const gltf = useGameGLTF(CHARIOT_MODEL_URL);
   const group = useRef<THREE.Group>(null);
   const roll = useRef(0);
   const finishedRef = useRef(false);
