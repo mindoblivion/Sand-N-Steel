@@ -11,6 +11,9 @@ import {
 } from '../../utils/arenaInteriorTextures';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
+import { CanvasWebGLMonitor } from '../ui/CanvasWebGLMonitor';
+import { WebGLContextErrorBoundary } from '../ui/WebGLContextErrorBoundary';
+import { WebGLReadyGuard } from '../ui/WebGLReadyGuard';
 
 /**
  * COLOSSEUM INTERIOR — the enterable empty arena.
@@ -503,39 +506,52 @@ export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit }) 
       aria-modal="true"
       aria-label="The Colosseum — empty arena"
     >
-      <Canvas
-        shadows
-        dpr={[1, 1.5]}
-        camera={{ position: [21.9, 3.6, 0], fov: 55, near: 0.1, far: 260 }}
-        gl={{ antialias: false, powerPreference: 'low-power' }}
-        onCreated={({ gl }) => {
-          gl.outputColorSpace = THREE.SRGBColorSpace;
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.06;
-          applyArenaTextureAnisotropy(gl);
-        }}
+      <WebGLReadyGuard
+        sceneName="ColosseumInterior"
+        fallbackTitle="Colosseum WebGL Error"
+        onFallbackTo2D={onExit}
       >
-        <fog attach="fog" args={['#e9d6ab', 70, 180]} />
-        {/* warm afternoon light */}
-        <hemisphereLight args={['#bcd7ff', '#8a7a5f', 0.55]} />
-        <directionalLight
-          position={[-28, 26, 18]}
-          intensity={2.4}
-          color="#ffdcb0"
-          castShadow
-          shadow-mapSize={[1024, 1024]}
-          shadow-camera-left={-34}
-          shadow-camera-right={34}
-          shadow-camera-top={34}
-          shadow-camera-bottom={-34}
-          shadow-camera-near={1}
-          shadow-camera-far={100}
-          shadow-bias={-0.0004}
-        />
-        <directionalLight position={[22, 14, -20]} intensity={0.4} color="#cfe4ff" />
-        <ArenaShell tex={textures} />
-        <ColosseumPlayerRig onExitRef={onExitRef} keysRef={keysPressed} stickRef={stickRef} />
-      </Canvas>
+        <WebGLContextErrorBoundary
+          sceneName="ColosseumInterior"
+          fallbackTitle="Colosseum WebGL Error"
+          onFallbackTo2D={onExit}
+        >
+          <Canvas
+            shadows
+            dpr={[1, 1.5]}
+            camera={{ position: [21.9, 3.6, 0], fov: 55, near: 0.1, far: 260 }}
+            gl={{ antialias: false, powerPreference: 'low-power' }}
+            onCreated={({ gl }) => {
+              gl.outputColorSpace = THREE.SRGBColorSpace;
+              gl.toneMapping = THREE.ACESFilmicToneMapping;
+              gl.toneMappingExposure = 1.06;
+              applyArenaTextureAnisotropy(gl);
+            }}
+          >
+            <CanvasWebGLMonitor sceneName="ColosseumInterior" />
+            <fog attach="fog" args={['#e9d6ab', 70, 180]} />
+            {/* warm afternoon light */}
+            <hemisphereLight args={['#bcd7ff', '#8a7a5f', 0.55]} />
+            <directionalLight
+              position={[-28, 26, 18]}
+              intensity={2.4}
+              color="#ffdcb0"
+              castShadow
+              shadow-mapSize={[1024, 1024]}
+              shadow-camera-left={-34}
+              shadow-camera-right={34}
+              shadow-camera-top={34}
+              shadow-camera-bottom={-34}
+              shadow-camera-near={1}
+              shadow-camera-far={100}
+              shadow-bias={-0.0004}
+            />
+            <directionalLight position={[22, 14, -20]} intensity={0.4} color="#cfe4ff" />
+            <ArenaShell tex={textures} />
+            <ColosseumPlayerRig onExitRef={onExitRef} keysRef={keysPressed} stickRef={stickRef} />
+          </Canvas>
+        </WebGLContextErrorBoundary>
+      </WebGLReadyGuard>
 
       {/* HUD */}
       <div className="pointer-events-none absolute inset-0 z-10">

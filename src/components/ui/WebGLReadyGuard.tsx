@@ -1,4 +1,4 @@
-import React, { useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useCallback, useState, useEffect, ReactNode } from 'react';
 import { Shield, RefreshCw, AlertTriangle, Cpu, Layers, Sparkles, CheckCircle2 } from 'lucide-react';
 import { runWebGLDiagnostics, WebGLDiagnosticReport, WebGLHealthEvent } from '../../utils/webglDebugger';
 import { sounds } from '../../audio/soundEffects';
@@ -9,6 +9,8 @@ interface WebGLReadyGuardProps {
   fallbackTitle?: string;
   onFallbackTo2D?: () => void;
 }
+
+export const WebGLReadyGuardContext = createContext<((event: WebGLHealthEvent) => void) | null>(null);
 
 /**
  * Lazy-Loading WebGL Scene Guard Wrapper
@@ -56,12 +58,12 @@ export const WebGLReadyGuard: React.FC<WebGLReadyGuardProps> = ({
     setAttemptCount((prev) => prev + 1);
   };
 
-  const handleHealthEvent = (event: WebGLHealthEvent) => {
+  const handleHealthEvent = useCallback((event: WebGLHealthEvent) => {
     setHealthEvent(event);
     if (event.status === 'failed' || event.status === 'lost') {
       console.warn(`[WebGLReadyGuard - ${sceneName}] Received critical health event:`, event.message);
     }
-  };
+  }, [sceneName]);
 
   // 1. PRE-FLIGHT VERIFICATION LOADING STATE
   if (stage === 'verifying') {
@@ -92,7 +94,7 @@ export const WebGLReadyGuard: React.FC<WebGLReadyGuardProps> = ({
   }
 
   // 2. HARDWARE INCOMPATIBILITY OR CONTEXT CREATION FAILURE STATE
-  if (stage === 'error' || (healthEvent && healthEvent.status === 'failed')) {
+  if (stage === 'error' || (healthEvent && (healthEvent.status === 'failed' || healthEvent.status === 'lost'))) {
     const activeReport = report || runWebGLDiagnostics();
     const reason = healthEvent ? healthEvent.message : activeReport.failureReason || 'WebGL context lost or rejected by browser.';
 
@@ -161,8 +163,8 @@ export const WebGLReadyGuard: React.FC<WebGLReadyGuardProps> = ({
 
   // 3. READY STATE: LAZY-LOAD 3D SCENE ARCHITECTURE
   return (
-    <React.Fragment key={attemptCount}>
-      {children}
-    </React.Fragment>
+    <WebGLReadyGuardContext.Provider value={handleHealthEvent}>
+      <React.Fragment key={attemptCount}>{children}</React.Fragment>
+    </WebGLReadyGuardContext.Provider>
   );
 };
