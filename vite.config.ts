@@ -1,7 +1,31 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
 import path from 'path';
 import { defineConfig } from 'vite';
+
+const DEV_ONLY_PUBLIC_FILES = [
+  '_workspace_dist_horse_weak.glb',
+  '_workspace_dist_horse_better.glb',
+  '_workspace_dist_horse_great.glb',
+  '_workspace_chariot.glb',
+  'colosseum-loading-assets.zip',
+] as const;
+
+/** Keep disposable comparison/audit fixtures available to development, not shipping builds. */
+function pruneDevOnlyPublicFiles() {
+  return {
+    name: 'sand-and-steel:prune-dev-only-public-files',
+    apply: 'build' as const,
+    closeBundle() {
+      const outDir = path.resolve(import.meta.dirname, 'dist');
+      for (const file of DEV_ONLY_PUBLIC_FILES) {
+        const emitted = path.join(outDir, file);
+        if (fs.existsSync(emitted)) fs.rmSync(emitted);
+      }
+    },
+  };
+}
 
 const largeChunkCompositionReport: import('vite').Plugin = {
   name: 'large-chunk-composition-report',
@@ -24,7 +48,7 @@ const largeChunkCompositionReport: import('vite').Plugin = {
 
 export default defineConfig(() => {
   return {
-    plugins: [tailwindcss(), react(), largeChunkCompositionReport],
+    plugins: [tailwindcss(), react(), largeChunkCompositionReport, pruneDevOnlyPublicFiles()],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
