@@ -550,7 +550,7 @@ describe('L17D §D — the registries and the presentation contract', () => {
     ]);
     const specifiers = [...code(SIGN_SOURCE).matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]).sort();
     expect(specifiers).toEqual(
-      ['../../../data/landmarkSigns', '../../ui/ThreeComponentErrorBoundary', '@react-three/drei', 'react', 'three'].sort(),
+      ['../../../data/landmarkSigns', '../../../utils/gameGLTF', '../../ui/ThreeComponentErrorBoundary', 'react', 'three'].sort() // COMPRESSION-1A-0: decoder-contract wrapper replaces direct drei import,
     );
     // Still no per-frame work, lights or preloading.
     expect(code(SIGN_SOURCE)).not.toContain('useFrame');

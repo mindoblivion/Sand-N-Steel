@@ -44,11 +44,13 @@ describe('mobile app screen and modal code splitting', () => {
 });
 
 describe('3D asset preloader code splitting', () => {
-  test('Drei is loaded dynamically when a preload stage is requested', () => {
+  test('the GLTF wrapper is loaded dynamically when a preload stage is requested', () => {
     const preloader = readFileSync('src/utils/preloadAssets.ts', 'utf8');
-    expect(preloader).not.toContain("import { useGLTF } from '@react-three/drei'");
-    expect(preloader).toContain("import('@react-three/drei/core/Gltf')");
-    expect(preloader).toContain('useGLTF.preload(assetPath)');
+    // COMPRESSION-1A-0: preloads route through the gameGLTF decoder
+    // contract, still dynamically so drei stays out of the initial chunk.
+    expect(preloader).not.toContain('@react-three/drei');
+    expect(preloader).toContain("import('./gameGLTF')");
+    expect(preloader).toContain('preloadGameGLTF(assetPath)');
   });
 
   test('a rejected preload resets its latch and a later attempt succeeds', async () => {
@@ -65,7 +67,7 @@ describe('3D asset preloader code splitting', () => {
 
       const preloadedAssets: string[] = [];
       preloadAssetsForStage(1, () => Promise.resolve({
-        useGLTF: { preload: (path: string) => { preloadedAssets.push(path); } },
+        preloadGameGLTF: (path: string) => { preloadedAssets.push(path); },
       }));
       await Promise.resolve();
       await Promise.resolve();
@@ -77,21 +79,21 @@ describe('3D asset preloader code splitting', () => {
     }
   });
   
-  test('a synchronous useGLTF.preload failure also releases the stage for retry', async () => {
+  test('a synchronous preload failure also releases the stage for retry', async () => {
     const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
     let attempts = 0;
     const preloadedAssets: string[] = [];
     try {
       preloadAssetsForStage(2, async () => {
         attempts += 1;
-        return { useGLTF: { preload: () => { throw new Error('transient preload failure'); } } };
+        return { preloadGameGLTF: () => { throw new Error('transient preload failure'); } };
       });
       await Promise.resolve();
       await Promise.resolve();
 
       preloadAssetsForStage(2, async () => {
         attempts += 1;
-        return { useGLTF: { preload: (path: string) => { preloadedAssets.push(path); } } };
+        return { preloadGameGLTF: (path: string) => { preloadedAssets.push(path); } };
       });
       await Promise.resolve();
       await Promise.resolve();

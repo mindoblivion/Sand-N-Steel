@@ -50,8 +50,9 @@
 // @ts-ignore — bun:test is available at runtime via bun test
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, type Accessor } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 import {
   PLAYER_RADIUS,
   CITY_COLLIDERS,
@@ -97,7 +98,12 @@ const sceneSrc = load('../components/3d/city/CityHubScene.tsx');
 
 // ── The shipping asset, under the component's own transform ────────────────
 const GLB_BYTES = readFileSync(new URL('../../public/_workspace_arena.glb', import.meta.url));
-const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(new Uint8Array(GLB_BYTES));
+// COMPRESSION-1A: the arena GLB is EXT_meshopt_compression (brief §4).
+await MeshoptDecoder.ready;
+const doc = await new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+  .readBinary(new Uint8Array(GLB_BYTES));
 
 // C-8.69B: the Y is the ground plane plus the arena's 0.05 ground clearance, so
 // this suite's own transform follows the component's derivation (the assertions on
@@ -124,6 +130,32 @@ const NODE_MATRIX = new Map<string, ArrayLike<number>>();
 for (const node of doc.getRoot().listNodes()) {
   const mesh = node.getMesh();
   if (mesh) NODE_MATRIX.set(mesh.getName(), node.getWorldMatrix());
+}
+
+/**
+ * Decoded POSITION values. COMPRESSION-1A quantizes positions to normalized
+ * int16 (KHR_mesh_quantization): `getArray()` returns the raw integers and
+ * the node matrix carries the scale/translation compensation, so measurement
+ * must de-normalize first or every bound is ~32767× too large (brief §1.6).
+ * Non-normalized accessors pass through untouched.
+ */
+function decodedPositions(pos: Accessor): ArrayLike<number> {
+  const raw = pos.getArray();
+  if (!raw || !pos.getNormalized()) return raw ?? [];
+  const denominators: Record<number, number> = {
+    5120: 127,
+    5121: 255,
+    5122: 32767,
+    5123: 65535,
+    5125: 4294967295,
+  };
+  const denom = denominators[pos.getComponentType()] ?? 1;
+  const signed = pos.getComponentType() === 5120 || pos.getComponentType() === 5122;
+  const out = new Float64Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    out[i] = signed ? Math.max(raw[i] / denom, -1) : raw[i] / denom;
+  }
+  return out;
 }
 
 /** Apply one node's column-major 4×4 to a point. */
@@ -156,8 +188,8 @@ function meshBounds(name: string): Bounds {
   for (const prim of mesh.listPrimitives()) {
     const pos = prim.getAttribute('POSITION');
     if (!pos) continue;
-    const a = pos.getArray();
-    if (!a) continue;
+    const a = decodedPositions(pos);
+    if (!a.length) continue;
     b.vertices += pos.getCount();
     for (let i = 0; i < pos.getCount(); i++) {
       const [qx, qy, qz] = applyNode(name, a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
@@ -186,8 +218,8 @@ for (const mesh of doc.getRoot().listMeshes()) {
   for (const prim of mesh.listPrimitives()) {
     const pos = prim.getAttribute('POSITION');
     if (!pos) continue;
-    const a = pos.getArray();
-    if (!a) continue;
+    const a = decodedPositions(pos);
+    if (!a.length) continue;
     for (let i = 0; i < pos.getCount(); i++) {
       const [qx, qy, qz] = applyNode(mesh.getName(), a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
       CLOUD.push([toWorldX(qx, qz), toWorldY(qy), toWorldZ(qx)]);
@@ -223,8 +255,8 @@ for (const mesh of doc.getRoot().listMeshes()) {
   for (const prim of mesh.listPrimitives()) {
     const pos = prim.getAttribute('POSITION');
     if (!pos) continue;
-    const a = pos.getArray();
-    if (!a) continue;
+    const a = decodedPositions(pos);
+    if (!a.length) continue;
     const n = pos.getCount();
     const idx = prim.getIndices();
     const ia = idx ? idx.getArray() : null;
@@ -500,25 +532,41 @@ describe('A. Placement and footprint', () => {
     const jsonLength = GLB_BYTES.readUInt32LE(12);
     const gltf = JSON.parse(GLB_BYTES.subarray(20, 20 + jsonLength).toString('utf8'));
     expect(gltf.nodes.length).toBe(76);
-    // ONE matrix, carried identically by all 76 nodes — the Z-up → Y-up
-    // correction, column-major [1,0,0,0, 0,0,-1,0, 0,1,0,0, 0,0,0,1], which
-    // maps authored (x, y, z) to asset (x, z, −y).  It is NOT identity, so the
-    // POSITION attribute is not asset space and §A's figures are only reachable
-    // with it multiplied in.  (The suite was committed asserting the opposite —
-    // that every node was untransformed — and every measurement it made was
-    // consequently in the wrong frame.)
-    const expected = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1];
-    const round = (v: number) => Number(v.toFixed(9));
+    // ONE rotation, carried identically by all 76 nodes — the Z-up → Y-up
+    // correction, which maps authored (x, y, z) to asset (x, z, −y).  It is
+    // NOT identity, so the POSITION attribute is not asset space and §A's
+    // figures are only reachable with the node transform multiplied in.
+    // (The suite was committed asserting the opposite — that every node was
+    // untransformed — and every measurement it made was consequently in the
+    // wrong frame.)
+    // COMPRESSION-1A: the quantizer rewrote each node's matrix as TRS — the
+    // same Z-up → Y-up rotation, a uniform positive scale, and a translation
+    // carrying the KHR_mesh_quantization compensation for normalized-int16
+    // positions.  The pin's intent is unchanged: one shared rotation, no
+    // per-node reorientation, measurements compose the node transform.
+    const expectedRotation = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2];
     for (const node of gltf.nodes) {
-      expect(node.translation).toBeUndefined();
-      expect(node.rotation).toBeUndefined();
-      expect(node.scale).toBeUndefined();
-      expect(node.matrix.map(round)).toEqual(expected);
+      expect(node.matrix).toBeUndefined();
+      node.rotation.forEach((v: number, i: number) =>
+        expect(v).toBeCloseTo(expectedRotation[i], 6),
+      );
+      expect(node.scale[0]).toBeGreaterThan(0);
+      expect(node.scale[1]).toBeCloseTo(node.scale[0], 9);
+      expect(node.scale[2]).toBeCloseTo(node.scale[0], 9);
+      expect(node.translation).toHaveLength(3);
     }
-    // …and gltf-transform, like three, resolves it into each mesh's world matrix.
+    // …and gltf-transform, like three, resolves it into each mesh's world
+    // matrix: rotation × uniform scale, i.e. column-major
+    // [s,0,0,0, 0,0,-s,0, 0,s,0,0, tx,ty,tz,1] with s > 0.
     expect(NODE_MATRIX.size).toBe(76);
     for (const mesh of doc.getRoot().listMeshes()) {
-      expect(Array.from(NODE_MATRIX.get(mesh.getName())!).map(round)).toEqual(expected);
+      const m = NODE_MATRIX.get(mesh.getName())!;
+      const s = m[0];
+      expect(s).toBeGreaterThan(0);
+      expect(m[6]).toBeCloseTo(-s, 6);
+      expect(m[9]).toBeCloseTo(s, 6);
+      for (const i of [1, 2, 4, 5, 8, 10]) expect(m[i]).toBeCloseTo(0, 6);
+      expect(m[15]).toBe(1);
     }
   });
 
@@ -538,9 +586,12 @@ describe('A. Placement and footprint', () => {
     // lifts the whole arena by the 0.05 clearance this project gives a
     // ground-contact surface, so the two can no longer be resolved against each
     // other.
-    expect(TRACK.maxY).toBeCloseTo(GROUND_PLANE_ELEVATION_Y + 0.05, 4);
-    expect(TRACK.maxY - GROUND_PLANE_ELEVATION_Y).toBeCloseTo(0.05, 4);
-    expect(TRACK.minY).toBeCloseTo(-0.2, 4);
+    // COMPRESSION-1A: positions are normalized-int16 quantized, so decoded
+    // bounds land within one quantization step (~0.001 world units here) of
+    // the authored values — precision 3, intent (the 0.05 clearance) intact.
+    expect(TRACK.maxY).toBeCloseTo(GROUND_PLANE_ELEVATION_Y + 0.05, 3);
+    expect(TRACK.maxY - GROUND_PLANE_ELEVATION_Y).toBeCloseTo(0.05, 3);
+    expect(TRACK.minY).toBeCloseTo(-0.2, 3);
     expect(GROUND_PLANE_ELEVATION_Y).toBe(-0.05);
     // …and the track really is the arena's floor, not a sliver.
     expect(TRACK.maxX - TRACK.minX).toBeCloseTo(16.8, 1);
@@ -594,12 +645,18 @@ describe('A. Placement and footprint', () => {
     expect(code).not.toContain('.material =');
     expect(code).not.toContain('wrapS');
     expect(code).not.toContain('geometry.set');
-    // …and it documents why the authored UV tiling survives the loader: the GLB
-    // carries no samplers, so GLTFLoader's own RepeatWrapping default applies.
+    // …and it documents why the authored UV tiling survives the loader:
+    // RepeatWrapping, formerly the loader default, now explicit in the GLB.
     expect(arenaSrc).toContain('RepeatWrapping');
     const jsonLength = GLB_BYTES.readUInt32LE(12);
     const gltf = JSON.parse(GLB_BYTES.subarray(20, 20 + jsonLength).toString('utf8'));
-    expect(gltf.samplers ?? []).toEqual([]);
+    // COMPRESSION-1A: the pipeline writes the RepeatWrapping sampler
+    // explicitly (10497) instead of relying on the loader default — same
+    // rendered tiling the pin above documents, now stated in the asset.
+    for (const sampler of gltf.samplers ?? []) {
+      expect(sampler.wrapS ?? 10497).toBe(10497);
+      expect(sampler.wrapT ?? 10497).toBe(10497);
+    }
   });
 });
 
@@ -1078,7 +1135,9 @@ describe('F. Scope guard', () => {
   });
 
   test('the asset itself is unmodified', () => {
-    expect(GLB_BYTES.byteLength).toBe(3202640);
+    // COMPRESSION-1A re-pin: same arena, WebP textures + meshopt-encoded
+    // (3,202,640 → 818,876 bytes); geometry/transform intent unchanged.
+    expect(GLB_BYTES.byteLength).toBe(818876);
     expect(CLOUD.length).toBeGreaterThan(60000);
     expect(doc.getRoot().listMeshes().length).toBe(76);
   });

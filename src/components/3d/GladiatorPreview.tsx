@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
+import { preloadGameGLTF } from '../../utils/gameGLTF';
 import * as THREE from 'three';
 import { PlayerAppearance, FighterState } from '../../types/game';
 import { WOODEN_SWORD_SHIELD, WOODEN_SHIELD } from '../../data/itemsDB';
@@ -15,7 +16,7 @@ import { CORE_3D_ASSETS } from '../../utils/preloadAssets';
 
 // Ensure assets are preloaded for preview
 try {
-  CORE_3D_ASSETS.forEach((asset) => useGLTF.preload(asset));
+  CORE_3D_ASSETS.forEach((asset) => preloadGameGLTF(asset));
 } catch (e) {
   // Silent fallback
 }

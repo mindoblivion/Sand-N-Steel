@@ -334,7 +334,7 @@ describe('L17B §D — presentation only', () => {
     // `ThreeComponentErrorBoundary`) so a failed GLB stays local to its sign;
     // no city system, no storage and no new global handler came with it.
     expect(specifiers.sort()).toEqual(
-      ['../../../data/landmarkSigns', '../../ui/ThreeComponentErrorBoundary', '@react-three/drei', 'react', 'three'].sort(),
+      ['../../../data/landmarkSigns', '../../../utils/gameGLTF', '../../ui/ThreeComponentErrorBoundary', 'react', 'three'].sort() // COMPRESSION-1A-0: decoder-contract wrapper replaces direct drei import,
     );
     expect(source).toContain('componentName={`LandmarkSign:${id}`}');
     expect(source).toContain('fallback={null}');

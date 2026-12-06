@@ -1,6 +1,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Environment, Lightformer, Sky, useGLTF } from '@react-three/drei';
+import { Environment, Lightformer, Sky } from '@react-three/drei';
+import { preloadGameGLTF } from '../../../utils/gameGLTF';
 import type { FighterState } from '../../../types/game';
 import { DEFAULT_PLAYER_WEAPON } from '../../../data/itemsDB';
 import { BLUEPRINT_CHECKPOINTS, CITY_LAYOUT_BLUEPRINT } from '../../../data/cityLayoutBlueprint';
@@ -28,7 +29,7 @@ import { BlueprintPerimeterWalls } from './BlueprintPerimeterWalls';
 import { BlueprintNorthDistricts } from './BlueprintNorthDistricts';
 
 try {
-  CORE_3D_ASSETS.forEach((asset) => useGLTF.preload(asset));
+  CORE_3D_ASSETS.forEach((asset) => preloadGameGLTF(asset));
 } catch {
   // Silent fallback when preloading in headless/non-browser environments
 }

@@ -777,7 +777,7 @@ describe('D-2 §I — the surfaces the player reads', () => {
     // Rigged lion GLB via useGLTF + SkeletonUtils.clone + AnimationMixer + useFrame,
     // with PrimitiveBeastStandIn retained as Suspense/error fallback.
     expect(figure).toContain("export const LION_MODEL_URL = '/models/lion.glb'");
-    expect(figure).toContain('useGLTF(LION_MODEL_URL)');
+    expect(figure).toContain('useGameGLTF(LION_MODEL_URL)');
     expect(figure).toContain('SkeletonUtils.clone(gltf.scene)');
     expect(figure).toContain('new THREE.AnimationMixer(clonedScene)');
     expect(figure).toContain('useFrame(');

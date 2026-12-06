@@ -1,8 +1,8 @@
 import React, { useMemo, useEffect } from 'react';
-import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import { MOTTE_CENTER_Z, SUMMIT_Y } from '../../../utils/terrainHeight';
+import { useGameGLTF, preloadGameGLTF } from '../../../utils/gameGLTF';
 
 /**
  * NorthernFortress.tsx — Roman fortress landmark north of the Colosseum.
@@ -46,13 +46,13 @@ const FORTRESS_URL = '/_workspace_roman_fortress_normals_candidate.glb';
 
 // Preload at module import time (same pattern as GladiatorMesh).
 try {
-  useGLTF.preload(FORTRESS_URL);
+  preloadGameGLTF(FORTRESS_URL);
 } catch {
   // Silent fallback — useGLTF will load on demand if preload fails.
 }
 
 const FortressModel: React.FC = () => {
-  const gltf = useGLTF(FORTRESS_URL);
+  const gltf = useGameGLTF(FORTRESS_URL);
 
   // Clone so the cached scene is never mutated across instances.
   const cloned = useMemo(() => SkeletonUtils.clone(gltf.scene), [gltf.scene]);

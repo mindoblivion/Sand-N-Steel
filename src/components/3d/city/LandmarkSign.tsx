@@ -1,12 +1,12 @@
 import React, { Suspense, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { useGLTF } from '@react-three/drei';
 import {
   LANDMARK_SIGN_BACKING,
   LANDMARK_SIGNS_BY_ID,
   type LandmarkSignId,
 } from '../../../data/landmarkSigns';
 import { ThreeComponentErrorBoundary } from '../../ui/ThreeComponentErrorBoundary';
+import { useGameGLTF } from '../../../utils/gameGLTF';
 
 /**
  * L17B — one landmark sign, mounted inside its building's own root group.
@@ -39,7 +39,7 @@ import { ThreeComponentErrorBoundary } from '../../ui/ThreeComponentErrorBoundar
 
 const LandmarkSignModel: React.FC<{ id: LandmarkSignId }> = ({ id }) => {
   const sign = LANDMARK_SIGNS_BY_ID[id];
-  const gltf = useGLTF(sign.assetPath);
+  const gltf = useGameGLTF(sign.assetPath);
 
   // Same walnut backing as the Colosseum sign — one mesh, mobile-friendly.
   const backingMaterial = useMemo(

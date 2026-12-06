@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
+import { useGameGLTF } from '../../utils/gameGLTF';
 import { WebGLContextErrorBoundary } from '../ui/WebGLContextErrorBoundary';
 import { ThreeComponentErrorBoundary } from '../ui/ThreeComponentErrorBoundary';
 import { WebGLReadyGuard } from '../ui/WebGLReadyGuard';
@@ -52,8 +53,8 @@ export interface ChariotPreviewProps {
 }
 
 const ChariotRig: React.FC<ChariotPreviewProps> = ({ wheelVariant, finish }) => {
-  const chariotGltf = useGLTF(CHARIOT_MODEL_URL);
-  const wheelKitGltf = useGLTF(CHARIOT_WHEEL_KIT_URL);
+  const chariotGltf = useGameGLTF(CHARIOT_MODEL_URL);
+  const wheelKitGltf = useGameGLTF(CHARIOT_WHEEL_KIT_URL);
 
   // Body: clone, hide the fitted wheels (the kit set replaces them), apply finish.
   const body = useMemo(() => {

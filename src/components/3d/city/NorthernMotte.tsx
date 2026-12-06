@@ -1,10 +1,10 @@
 import React, { useMemo, useEffect } from 'react';
-import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import { buryMotteFlange } from '../../../utils/motteSurface';
 import { MOTTE_CENTER_Z, MOTTE_SCALE } from '../../../utils/terrainHeight';
 import { ROMAN_PALETTE, NOISE_TEXTURE } from './RomanMaterials';
+import { useGameGLTF, preloadGameGLTF } from '../../../utils/gameGLTF';
 
 /**
  * NorthernMotte.tsx — Motte-and-bailey earth mound north of the Colosseum.
@@ -88,13 +88,13 @@ const MOTTE_URL = '/_workspace_motte_normals.glb';
 
 // Preload at module import time (same pattern as NorthernFortress / GladiatorMesh).
 try {
-  useGLTF.preload(MOTTE_URL);
+  preloadGameGLTF(MOTTE_URL);
 } catch {
   // Silent fallback — useGLTF will load on demand if preload fails.
 }
 
 const MotteModel: React.FC = () => {
-  const gltf = useGLTF(MOTTE_URL);
+  const gltf = useGameGLTF(MOTTE_URL);
 
   // Clone so the cached scene is never mutated across instances.
   const cloned = useMemo(() => SkeletonUtils.clone(gltf.scene), [gltf.scene]);

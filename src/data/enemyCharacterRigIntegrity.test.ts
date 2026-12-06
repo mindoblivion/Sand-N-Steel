@@ -4,12 +4,18 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 
 import { ENEMY_CHARACTER_ASSETS } from './enemyCharacterAssets';
 
 describe('shipped character GLB structural integrity', () => {
   test('every playable rigged character parses with a skinned mesh, joints, and animation clips', async () => {
-    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+    // COMPRESSION-1A: shipped fighters are EXT_meshopt_compression; NodeIO
+    // needs the decoder dependency registered to parse them (brief §4).
+    await MeshoptDecoder.ready;
+    const io = new NodeIO()
+      .registerExtensions(ALL_EXTENSIONS)
+      .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
     for (const [character, assetPath] of Object.entries(ENEMY_CHARACTER_ASSETS)) {
       const filePath = resolve(process.cwd(), 'public', assetPath.slice(1));

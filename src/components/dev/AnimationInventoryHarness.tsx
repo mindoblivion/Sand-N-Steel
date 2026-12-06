@@ -1,6 +1,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
+import { useGameGLTF } from '../../utils/gameGLTF';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 
@@ -33,7 +34,7 @@ const RomanAnimationPreview: React.FC<{
   onRigBones: (bones: string[]) => void;
   onHandPose: (pose: HandPose) => void;
 }> = ({ selectedClip, loop, speed, onLoaded, onRigBones, onHandPose }) => {
-  const gltf = useGLTF(MODEL_URL);
+  const gltf = useGameGLTF(MODEL_URL);
   const clonedScene = useMemo(() => SkeletonUtils.clone(gltf.scene), [gltf.scene]);
   const mixer = useMemo(() => new THREE.AnimationMixer(clonedScene), [clonedScene]);
   const activeActionRef = useRef<THREE.AnimationAction | null>(null);

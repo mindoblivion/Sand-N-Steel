@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { getGladiatorBodyRigProfile } from './gladiatorBodyRig';
 
 describe('gladiator body rig profile', () => {
@@ -71,9 +72,12 @@ describe('gladiator body rig profile', () => {
 
 test('the shipped humanoid rig supports transverse-only appearance deformation', async () => {
   const path = fileURLToPath(new URL('../../public/models/arena_roman.glb', import.meta.url));
-  const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(
-    new Uint8Array(readFileSync(path)),
-  );
+  // COMPRESSION-1A: arena_roman.glb is EXT_meshopt_compression (brief §4).
+  await MeshoptDecoder.ready;
+  const doc = await new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+    .readBinary(new Uint8Array(readFileSync(path)));
   const root = doc.getRoot();
   expect(root.listMeshes()).toHaveLength(1);
   expect(root.listSkins()).toHaveLength(1);
@@ -89,6 +93,7 @@ test('the shipped humanoid rig supports transverse-only appearance deformation',
   const scaleTracks = root.listAnimations().flatMap((animation) =>
     animation.listChannels().filter((channel) => channel.getTargetPath() === 'scale'),
   );
-  expect(root.listAnimations()).toHaveLength(178);
+  // COMPRESSION-1A: 178-clip library pruned to the 32 runtime-reachable clips.
+  expect(root.listAnimations()).toHaveLength(32);
   expect(scaleTracks).toHaveLength(0);
 });

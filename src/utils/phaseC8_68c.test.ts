@@ -696,8 +696,8 @@ describe('C-8.68C §F — scope: numbers only, dev only, nothing moved', () => {
       expect(HARNESS).not.toContain(forbidden);
     }
     // It only ever reads the assets through drei's cache — no writer, no fetch of its own.
-    expect(HARNESS).toContain('useGLTF(HORSE_FIT_ASSET_URL)');
-    expect(HARNESS).toContain('useGLTF(CHARIOT_MODEL_URL)');
+    expect(HARNESS).toContain('useGameGLTF(HORSE_FIT_ASSET_URL)');
+    expect(HARNESS).toContain('useGameGLTF(CHARIOT_MODEL_URL)');
   });
 
   test('main.tsx mounts it only behind its own exact token, as the last branch before the app', () => {

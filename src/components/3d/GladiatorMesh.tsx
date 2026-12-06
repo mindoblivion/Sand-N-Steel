@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { useFrame, createPortal } from '@react-three/fiber';
-import { useGLTF, useAnimations } from '@react-three/drei';
+import { useAnimations } from '@react-three/drei';
+import { useGameGLTF, preloadGameGLTF } from '../../utils/gameGLTF';
 import * as THREE from 'three';
 import { SkeletonUtils } from 'three-stdlib';
 import { FighterAction, FighterState } from '../../types/game';
@@ -170,9 +171,9 @@ export function useGlbAvailability(url: string): boolean {
 
 // Preload the default gladiator model only. The four alternative character
 // models (amazonian, netfighter, minotaur, dimachaerus) load on demand via
-// useGLTF(modelUrl) inside RomanWarriorGLB when their archetype is selected.
+// useGameGLTF(modelUrl) inside RomanWarriorGLB when their archetype is selected.
 try {
-  useGLTF.preload('/models/arena_roman.glb');
+  preloadGameGLTF('/models/arena_roman.glb');
 } catch (e) {
   // Silent fallback
 }
@@ -233,7 +234,7 @@ const WeaponModel: React.FC<{ weaponType: string; goldColor: string }> = ({ weap
 
 // ---------------------------------------------------------------------------
 // Weapon GLB Mesh — renders a real weapon asset when the equipped item's
-// modelPath is in the allowlist below. Loaded on demand via useGLTF (drei's
+// modelPath is in the allowlist below. Loaded on demand via useGameGLTF (drei's
 // own URL-keyed cache). The outer group mirrors the procedural WeaponModel's
 // [Math.PI / 2, 0, 0] rotation so the blade (local +Y) points forward from the
 // hand, matching the verified gladius convention.
@@ -279,7 +280,7 @@ const WEAPON_MODEL_ROTATIONS: Record<string, [number, number, number]> = {
 const DEFAULT_WEAPON_ROTATION: [number, number, number] = [Math.PI / 2, 0, 0];
 
 const WeaponGLBMesh: React.FC<{ modelUrl: string }> = ({ modelUrl }) => {
-  const gltf = useGLTF(modelUrl);
+  const gltf = useGameGLTF(modelUrl);
   const cloned = useMemo(() => SkeletonUtils.clone(gltf.scene), [gltf.scene]);
 
   useEffect(() => {
@@ -478,7 +479,7 @@ const SHIELD_CONSTRAINT_STRENGTH: Record<string, number> = {
 };
 
 const ShieldAssetMesh: React.FC<{ modelUrl: string }> = ({ modelUrl }) => {
-  const gltf = useGLTF(modelUrl);
+  const gltf = useGameGLTF(modelUrl);
   const cloned = useMemo(() => SkeletonUtils.clone(gltf.scene), [gltf.scene]);
   useEffect(() => {
     cloned.traverse((child) => {
@@ -665,7 +666,7 @@ const RomanWarriorGLB: React.FC<{
   const shieldGroupRef = useRef<THREE.Group>(null);
   const shieldStrengthRef = useRef(0);
 
-  const gltf = useGLTF(modelUrl);
+  const gltf = useGameGLTF(modelUrl);
 
   const hasRiggedCharacter = useMemo(() => {
     if (!gltf || !gltf.scene) return false;
@@ -1236,7 +1237,6 @@ const RomanWarriorGLB: React.FC<{
     </group>
   );
 };
-
 
 /**
  * 2. High-Fidelity Authentic Roman Gladiator

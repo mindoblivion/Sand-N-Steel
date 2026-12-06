@@ -1,6 +1,6 @@
 import React, { useMemo, useEffect } from 'react';
 import * as THREE from 'three';
-import { useGLTF } from '@react-three/drei';
+import { useGameGLTF, preloadGameGLTF } from '../../../utils/gameGLTF';
 
 /**
  * Phase 29.3D — Grand Colosseum Sign Prototype with Wooden Backing
@@ -33,10 +33,10 @@ const BACKING_CENTER_Y = 1.565; // (0.790 + 2.340) / 2
 const BACKING_CENTER_Z = -0.060; // behind sign, brace, and chains
 
 // Preload so the GLB is cached before the portal renders.
-useGLTF.preload(SIGN_GLB_PATH);
+preloadGameGLTF(SIGN_GLB_PATH);
 
 export const ColosseumSignPrototype: React.FC = () => {
-  const gltf = useGLTF(SIGN_GLB_PATH);
+  const gltf = useGameGLTF(SIGN_GLB_PATH);
 
   // Dark walnut backing — non-metallic, rough, mobile-friendly single mesh.
   const woodBackingMaterial = useMemo(

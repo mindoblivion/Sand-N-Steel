@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { useGLTF } from '@react-three/drei';
 import { GROUND_PLANE_ELEVATION_Y } from './ProcessionAvenue';
+import { useGameGLTF, preloadGameGLTF } from '../../../utils/gameGLTF';
 
 /**
  * EastCircusArena.tsx — East Circus District: the chariot arena's placement
@@ -110,13 +110,13 @@ export const CIRCUS_ARENA_SCALE = 0.2;
 
 // Preload at module import time (same pattern as NorthernMotte / NorthernFortress).
 try {
-  useGLTF.preload(CIRCUS_ARENA_URL);
+  preloadGameGLTF(CIRCUS_ARENA_URL);
 } catch {
   // Silent fallback — useGLTF will load on demand if preload fails.
 }
 
 const ArenaModel: React.FC = () => {
-  const gltf = useGLTF(CIRCUS_ARENA_URL);
+  const gltf = useGameGLTF(CIRCUS_ARENA_URL);
 
   // Reuse the loaded scene as-is; never clone (the arena is mounted once and its
   // geometry is immutable here, so a clone would only duplicate GPU buffers).

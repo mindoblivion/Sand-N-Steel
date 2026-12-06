@@ -2,7 +2,7 @@
  * ===========================================================================
  * PHASE1-WEAPONFEEL — Per-weapon clip/timing maps. The slice's pins for the
  * pure table: the full §3 table clip for clip and millisecond for
- * millisecond; every named clip exists in the shipped 178-clip set; every
+ * millisecond; every named clip exists in the shipped 32-clip set; every
  * clip fits its window (windup + resolution) except the three truncations
  * pinned here as explicit exceptions; unknown/absent weapons fail closed to
  * the sword & shield baseline; and the map is a pure function of the weapon
@@ -10,7 +10,8 @@
  *
  * The clip inventory and durations are READ from `arena_roman.glb` (the
  * Roman rig every playable body shares — all 7 bodies carry the identical
- * 178 clip names), not restated from the brief: a typo'd clip name or a
+ * 32 clip names since COMPRESSION-1A pruned the 178-clip library to the
+ * runtime-reachable set), not restated from the brief: a typo'd clip name or a
  * wrong duration fails here, not in-game. A clip's duration is the max over
  * its sampler inputs' accessor max, in whole milliseconds.
  *
@@ -143,8 +144,10 @@ describe('PHASE1-WEAPONFEEL §1 — the table', () => {
 // ── §2 — the clips exist, and fit their windows ─────────────────────────────
 
 describe('PHASE1-WEAPONFEEL §2 — clips exist and fit their windows', () => {
-  test('the Roman rig carries the 178-clip set the table was drawn from', () => {
-    expect(CLIP_DURATIONS_MS.size).toBe(178);
+  test('the Roman rig carries the 32-clip set the table resolves against', () => {
+    // COMPRESSION-1A: 178-clip library pruned to the 32 runtime-reachable
+    // clips; kept-clip durations are pinned unchanged below (brief §4).
+    expect(CLIP_DURATIONS_MS.size).toBe(32);
   });
 
   test('every clip the table names exists in the shipped set', () => {
