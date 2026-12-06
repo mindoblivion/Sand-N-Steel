@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
+import { useGameGLTF } from '../../utils/gameGLTF';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { WebGLContextErrorBoundary } from '../ui/WebGLContextErrorBoundary';
@@ -304,9 +305,9 @@ const FitScene: React.FC<{
   wheelVariant,
   onLoaded,
 }) => {
-  const horseGltf = useGLTF(HORSE_FIT_ASSET_URL);
-  const chariotGltf = useGLTF(CHARIOT_MODEL_URL);
-  const wheelKitGltf = useGLTF(CHARIOT_WHEEL_KIT_URL);
+  const horseGltf = useGameGLTF(HORSE_FIT_ASSET_URL);
+  const chariotGltf = useGameGLTF(CHARIOT_MODEL_URL);
+  const wheelKitGltf = useGameGLTF(CHARIOT_WHEEL_KIT_URL);
 
   // The chariot as the game ships it: its own fitted wheels, no finish overrides.
   // A kit variant hides them, exactly as the workshop preview does.

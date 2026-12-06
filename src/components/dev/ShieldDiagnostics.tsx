@@ -1,6 +1,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, useGLTF } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
+import { useGameGLTF } from '../../utils/gameGLTF';
 import * as THREE from 'three';
 import { FighterState } from '../../types/game';
 import { DEFAULT_PLAYER_WEAPON } from '../../data/itemsDB';
@@ -1021,7 +1022,7 @@ const ShieldRotationProbe: React.FC<{
 const ClipNameReader: React.FC<{
   onClips: (clips: ReadonlyArray<{ name: string; duration: number }>) => void;
 }> = ({ onClips }) => {
-  const gltf = useGLTF('/models/arena_roman.glb');
+  const gltf = useGameGLTF('/models/arena_roman.glb');
   useEffect(() => {
     // Phase 135: the real clip durations come along, so the deterministic stepper
     // samples the actual Roll clip length rather than a hard-coded one.
