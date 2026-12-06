@@ -1,0 +1,507 @@
+{
+  "_comment": [
+    "COMPRESSION-1 asset manifest. One-way pipeline: re-encoding compressed output double-quantizes.",
+    "Future re-encodes start from the pre-slice originals in git history (sourceSha256 identifies them).",
+    "outputSha256 is recorded by compress-assets.mjs --write; a file matching it is already compressed (verify-only).",
+    "A file matching neither hash stops the pipeline (asset moved under us — re-run recon numbers first)."
+  ],
+  "clipKeepSets": {
+    "fighter": [
+      "Angry",
+      "Fighting_Idle",
+      "Idle_Sword",
+      "Idle_Shield",
+      "Idle_A",
+      "Idle_Subtle",
+      "Walk",
+      "Jog",
+      "Sprint",
+      "Crouch_Walk",
+      "Sword_Attack",
+      "Sword_Regular_A",
+      "Sword_Regular_B",
+      "Sword_Regular_Combo",
+      "Fighting_Right_Jab",
+      "Sword_Regular_C",
+      "Sword_Attack_Air_Vertical",
+      "Attack_Ground_Pound",
+      "Melee_Hook",
+      "Defend",
+      "Sword_Block",
+      "Shield_OneShot",
+      "Roll",
+      "Dodge_back",
+      "Dodge_left",
+      "Slide",
+      "Hit_Chest",
+      "Hit_Head",
+      "Hit_Knockback",
+      "Death_A",
+      "Death_B",
+      "Death_C"
+    ],
+    "civilian": [
+      "Idle_A",
+      "Idle_Talking",
+      "Greeting",
+      "Walk",
+      "Walk_Relaxed",
+      "Walk_Formal",
+      "Sit_Ground_Idle",
+      "Pray"
+    ]
+  },
+  "assets": [
+    {
+      "path": "public/_workspace_arena.glb",
+      "class": "circus-arena",
+      "slice": "1a",
+      "texture": {
+        "convertPngToWebp": {
+          "quality": 90
+        }
+      },
+      "meshoptLevel": "high",
+      "sourceBytes": 3202640,
+      "sourceSha256": "ea24455647ea82343bd69f09c331d8e3807d037dc905db71ad3d3197975b7886",
+      "outputSha256": "5e1039d227cc73d9266021e4286bd3e7f52528bb08fcf364d0cbd2e2154d964d",
+      "outputBytes": 818876
+    },
+    {
+      "path": "public/_workspace_chariot_model_RomanChariot.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 202280,
+      "sourceSha256": "49e132e658e72d89c544075499939030f708da5db5dd39456f8de0e4799baf2b",
+      "outputSha256": null
+    },
+    {
+      "path": "public/_workspace_chariot_model_RomanChariot_WheelKit.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 304268,
+      "sourceSha256": "d5b36addbb68f15150c49c1432d8ea7d587efe7767b680cb80bdb0f9e0f96121",
+      "outputSha256": null
+    },
+    {
+      "path": "public/_workspace_motte_normals.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 79772,
+      "sourceSha256": "58f2fe1575ec2aafe84e8611968de9f0094451377727c18d3fcd8a2d2325855a",
+      "outputSha256": null
+    },
+    {
+      "path": "public/_workspace_roman_fortress_normals_candidate.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 107160,
+      "sourceSha256": "a10575bda614c2e8c36ce442919b1ef61cb11b44f575ee2dd5cc48e1d15a08b5",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/amazonian.glb",
+      "class": "fighter",
+      "slice": "1a",
+      "clipKeepSet": "fighter",
+      "firstClip": "Angry",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 12153100,
+      "sourceSha256": "49e5830b2c90d4a770cabd14d1bee6084c501d53015739d8fb496fdddc5c7016",
+      "outputSha256": "e9aca498ac6971ebc9d883352498a100953e5c8de7a8225e7fea734e16349271",
+      "outputBytes": 2466976
+    },
+    {
+      "path": "public/models/arena_roman.glb",
+      "class": "fighter",
+      "slice": "1a",
+      "clipKeepSet": "fighter",
+      "firstClip": "Angry",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 7054440,
+      "sourceSha256": "a93ee70206d6b4b462ebe5d3401e599b955b26f030200c005e9f12feb09269d7",
+      "outputSha256": "a391a8f4384ace6a9f4367ad66bb91ce74141c0ef74eeba10967495fd9d934da",
+      "outputBytes": 1262388
+    },
+    {
+      "path": "public/models/aurelius_champion.glb",
+      "class": "fighter",
+      "slice": "1a",
+      "clipKeepSet": "fighter",
+      "firstClip": "Angry",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 12932164,
+      "sourceSha256": "ae85cd4e21f6d69139da7f240691639976a567d18b0cfbb67a7212cc1ea5060f",
+      "outputSha256": "12b9f3e01cd109a7a7956ed295e723e5b9b9af213fa13bc866d3ca889ee15aef",
+      "outputBytes": 1938924
+    },
+    {
+      "path": "public/models/civilian.glb",
+      "class": "civilian",
+      "slice": "1a",
+      "clipKeepSet": "civilian",
+      "texture": {
+        "convertPngToWebp": {
+          "quality": 90,
+          "resize": [
+            1024,
+            1024
+          ]
+        }
+      },
+      "meshoptLevel": "high",
+      "sourceBytes": 25109796,
+      "sourceSha256": "4fc6e2e966a6b8252cb8acc43e5837c7d9442f9cd66d46df90099bb7730ab10d",
+      "outputSha256": "9b6eac22efc514bc58ee6b69b085ffb028f22115d60f66f2ae7c083996582b76",
+      "outputBytes": 718624
+    },
+    {
+      "path": "public/models/dimachaerus.glb",
+      "class": "fighter",
+      "slice": "1a",
+      "clipKeepSet": "fighter",
+      "firstClip": "Angry",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 11063748,
+      "sourceSha256": "62627ab5ade9c2b44222d05e35ddad927b759e08f159c4af352c3dddf7d2a26b",
+      "outputSha256": "49d6c4761a313c8779cad5c5494cc04af6bc5c4cfbbcc13a7a93ae395eb20c83",
+      "outputBytes": 2143884
+    },
+    {
+      "path": "public/models/lion.glb",
+      "class": "lion",
+      "slice": "1a",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 1045524,
+      "sourceSha256": "bb485daa25b01c02374e2fdd0760fdb31dfe409b628956b7435a668b63b3058f",
+      "outputSha256": "98548407a2ef10e445d9a1c1cd7ea0df5747365748e8b7e740e50bf35ed23300",
+      "outputBytes": 706412
+    },
+    {
+      "path": "public/models/minotaur.glb",
+      "class": "fighter",
+      "slice": "1a",
+      "clipKeepSet": "fighter",
+      "firstClip": "Angry",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 9759552,
+      "sourceSha256": "0ff529c4417414f77e3730d631afa4682f51f861195de11bd07c57b1b1271e66",
+      "outputSha256": "1273ca14e7fdd7865a7266cd3bfb76181143ac28237a5fb15a24c30552484601",
+      "outputBytes": 1779692
+    },
+    {
+      "path": "public/models/netfighter.glb",
+      "class": "fighter",
+      "slice": "1a",
+      "clipKeepSet": "fighter",
+      "firstClip": "Angry",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 10670992,
+      "sourceSha256": "f670f4410612a6dc355b9f268e25d399abd8b89244db4961d1c3e0d69dcd4849",
+      "outputSha256": "16bde9c8a6c6aa30e65d153f724fdbf99eb568de8fe995061dd04fdacc226490",
+      "outputBytes": 2130504
+    },
+    {
+      "path": "public/models/scaevola_twice_slain.glb",
+      "class": "fighter",
+      "slice": "1a",
+      "clipKeepSet": "fighter",
+      "firstClip": "Angry",
+      "texture": {
+        "convertPngToWebp": {
+          "quality": 92
+        }
+      },
+      "meshoptLevel": "high",
+      "sourceBytes": 14258624,
+      "sourceSha256": "f1b682f351eb54aebd13322c62406b4611f24c8847abba6af05619fc98469141",
+      "outputSha256": "8f4262a1fe34af3216ca8304b6bd3ce795b7f7bdf339e31af516d7d269475c53",
+      "outputBytes": 1992172
+    },
+    {
+      "path": "public/models/weapons/bronze_shield.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 172296,
+      "sourceSha256": "47933d55192f93dbf72864dd6b367bcdc99ee93d930cf6fca25ce9a741206b3f",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/bronze_spear.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 168892,
+      "sourceSha256": "4d86822644f7fcc3a784574de4766cb8ab4edcb9d568822518d4cb22862372c0",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/bronze_sword.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 113996,
+      "sourceSha256": "bd0553e290b2a271459b7373406203844cecb3d4306ae59f437c4f22b5e4e7bd",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/dagger.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 426040,
+      "sourceSha256": "4d4e62befccbaa23ee4cd0d40791052c498011b9aa359a6bd82023cf3cd15a48",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/dirk.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 390576,
+      "sourceSha256": "434db4a92e30ce94592c9c6270f0f240b17238f457b7e965088d90dcd415fddd",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/gladius.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 426296,
+      "sourceSha256": "e03a0c3c540fa31fb0decc7f22d0654e98e080e536c7ba6b9f099f0e0d26107b",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/iron_shield.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 172288,
+      "sourceSha256": "02ad139b774c66a9bd778013487e290197b9271ce1a97456cdc53a368b5b8574",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/iron_spear.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 168884,
+      "sourceSha256": "4ef9c0ffec9f61d173b687be920990c86cc36fed6644542800452b0050e1f410",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/iron_sword.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 129140,
+      "sourceSha256": "d251a721fa6c6c3fef82b0cb246818feff2bc4d7551e2cb4b48bba565fa6ccad",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/shamshir.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 407840,
+      "sourceSha256": "40c0952beca5821ce2f5350a35cab3b8df7916465768a887302af73cd97f8260",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/spatha.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 942296,
+      "sourceSha256": "39c04453dc35b1c711f65fb5009facfd1f74d5a9d6e722e8b7aba74822d5ff54",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/steel_shield.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 172292,
+      "sourceSha256": "382ff441fa4ac76a7fb99660d395e844bce9fb2b241bb73ca58a32b91b13d3df",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/steel_spear.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 168892,
+      "sourceSha256": "abb7d2bf7fb29e823170e1b241a58a501b1f5d9a79c8224ae4461386e39c810c",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/steel_sword.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 123892,
+      "sourceSha256": "9a23b881b2a4111a0d5539a8f4feab75d41fe9e19c68382bcdeb3d5a00fda8e8",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/wooden_shield.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 200492,
+      "sourceSha256": "a01b2b5ba42957c6b9a92260c22c60e3baf4a4cb92cdf4f8a2abca57f90f5018",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/wooden_spear.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 118304,
+      "sourceSha256": "b18281dc98bafe0d97b515ed64ac474e1c19147f9b85717fd49b5723debf4209",
+      "outputSha256": null
+    },
+    {
+      "path": "public/models/weapons/wooden_sword.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 66884,
+      "sourceSha256": "5016e5d9eaca046fd3b6f8e790a75b927f54cfa8c952a684b1ce4604a218ed7a",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/arena_medical/arena_medical.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 80548,
+      "sourceSha256": "efc5f66a558d485d77ca164cc7558865b71dde7d8783782be56b2848a2bee251",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/city_tavern/city_tavern.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 72504,
+      "sourceSha256": "e2b5d9b433fe787c922dcd8b2c2879c27a4d9c2db6e5b35da4412b5d3fb2b6ce",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/general_store/general_store.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 77664,
+      "sourceSha256": "e10fd7595959c61db4f807495a254929a0ad3c0fbf8719f459a9fed00397fa82",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/gladiator_academy/gladiator_academy.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 76992,
+      "sourceSha256": "2d513431d9739e11529498e6efad2bda7759b620e97f8c1913bfd88806a35415",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/gladiator_barracks/gladiator_barracks.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 81008,
+      "sourceSha256": "4197ae1a8618896153ab67b5dbaa419cb35ecf98757224e2047ab82ecccfc5bd",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/grand_colosseum/grand_colosseum.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 89892,
+      "sourceSha256": "a7ff2841ad88986c8c1feb7189a7e4de073169fa3592e972715df2f6341ec3f6",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/records_library/records_library.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 80940,
+      "sourceSha256": "1cde2a988be2f85cb2b4a4328672e96b7eec5cd7fd0558098c75c30c348c693b",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/smithing_forge/smithing_forge.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 71548,
+      "sourceSha256": "191dcbb7d3924fd66f8901209fe35678ba6e48129e89382d123f3d75a63dec99",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/training_hall/training_hall.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 82988,
+      "sourceSha256": "a3b485464cd3299500aa37a253308b5e14d9f731b7754bd539ac6922681d04db",
+      "outputSha256": null
+    },
+    {
+      "path": "public/signs/veteran_hall/veteran_hall.glb",
+      "class": "static-tail",
+      "slice": "1b",
+      "texture": null,
+      "meshoptLevel": "high",
+      "sourceBytes": 96828,
+      "sourceSha256": "ee5e8f72528a93cd0e9e1534e4fadac12a597cb265d0e832116360c206d5a8e1",
+      "outputSha256": null
+    }
+  ]
+}
