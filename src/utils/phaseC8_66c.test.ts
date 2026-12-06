@@ -31,6 +31,9 @@
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { NodeIO, type Accessor, type Node as GLTFNode } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 
 import {
   CHARIOT_STOCK_WHEEL_BOTTOM_Y,
@@ -60,42 +63,6 @@ const WHEEL_KIT = '../../public/_workspace_chariot_model_RomanChariot_WheelKit.g
 
 // ── A minimal, real glTF reader that yields VERTICES, not just bounds ──────
 type Mat4 = number[];
-const IDENTITY: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-
-/** glTF matrices are column-major; `a` then `b` means "apply a, then b". */
-function matMul(a: Mat4, b: Mat4): Mat4 {
-  const out = new Array(16).fill(0);
-  for (let col = 0; col < 4; col += 1) {
-    for (let row = 0; row < 4; row += 1) {
-      let sum = 0;
-      for (let k = 0; k < 4; k += 1) sum += a[k * 4 + row] * b[col * 4 + k];
-      out[col * 4 + row] = sum;
-    }
-  }
-  return out;
-}
-
-function nodeLocal(node: any): Mat4 {
-  if (node.matrix) return node.matrix as Mat4;
-  const [tx, ty, tz] = node.translation ?? [0, 0, 0];
-  const [x, y, z, w] = node.rotation ?? [0, 0, 0, 1];
-  const [sx, sy, sz] = node.scale ?? [1, 1, 1];
-  const r: Mat4 = [
-    1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0,
-    2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0,
-    2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0,
-    0, 0, 0, 1,
-  ];
-  const scaled: Mat4 = [...r];
-  for (let i = 0; i < 3; i += 1) {
-    for (let j = 0; j < 3; j += 1) scaled[j * 4 + i] *= [sx, sy, sz][i];
-  }
-  scaled[12] = tx;
-  scaled[13] = ty;
-  scaled[14] = tz;
-  return scaled;
-}
-
 const xf = (m: Mat4, p: number[]): number[] => [
   m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
   m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
@@ -109,70 +76,59 @@ interface GlbPart {
   verts: number[][];
 }
 
+// COMPRESSION-1B: both GLBs are EXT_meshopt_compression with
+// normalized-int16 quantized positions and node-transform compensation, so
+// vertices are read decoded (de-normalized, node world matrix applied) via
+// gltf-transform instead of raw float32 strides from the BIN chunk.
+await MeshoptDecoder.ready;
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+
+function decodedPositions(pos: Accessor): ArrayLike<number> {
+  const raw = pos.getArray();
+  if (!raw || !pos.getNormalized()) return raw ?? [];
+  const denominators: Record<number, number> = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+  const denom = denominators[pos.getComponentType()] ?? 1;
+  const signed = pos.getComponentType() === 5120 || pos.getComponentType() === 5122;
+  const out = new Float64Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = signed ? Math.max(raw[i] / denom, -1) : raw[i] / denom;
+  return out;
+}
+
 const CACHE = new Map<string, GlbPart[]>();
+
+async function loadChariotParts(rel: string): Promise<GlbPart[]> {
+  const bytes = readFileSync(new URL(rel, import.meta.url));
+  const doc = await io.readBinary(new Uint8Array(bytes));
+  const parts: GlbPart[] = [];
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    const m = Array.from(node.getWorldMatrix());
+    const verts: number[][] = [];
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      if (!pos) continue;
+      const a = decodedPositions(pos);
+      for (let i = 0; i < pos.getCount(); i++) {
+        verts.push(xf(m, [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]));
+      }
+    }
+    const parent = node.getParentNode();
+    parts.push({ name: node.getName(), parentName: parent ? parent.getName() : null, verts });
+  }
+  CACHE.set(rel, parts);
+  return parts;
+}
+
+await loadChariotParts(CHARIOT);
+await loadChariotParts(WHEEL_KIT);
 
 function chariotParts(rel: string): GlbPart[] {
   const cached = CACHE.get(rel);
-  if (cached) return cached;
-
-  const bytes = readFileSync(new URL(rel, import.meta.url));
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const total = view.getUint32(8, true);
-  let offset = 12;
-  let json: any = null;
-  let bin: Buffer | null = null;
-  while (offset < total) {
-    const chunkLength = view.getUint32(offset, true);
-    const chunkType = view.getUint32(offset + 4, true);
-    const start = offset + 8;
-    if (chunkType === 0x4e4f534a) {
-      json = JSON.parse(new TextDecoder().decode(bytes.subarray(start, start + chunkLength)));
-    }
-    if (chunkType === 0x004e4942) bin = bytes.subarray(start, start + chunkLength);
-    offset = start + chunkLength;
-  }
-  if (!json || !bin) throw new Error(`unreadable GLB: ${rel}`);
-  const binary: Buffer = bin;
-
-  const world: Mat4[] = json.nodes.map(() => IDENTITY);
-  const parentOf = new Map<number, number>();
-  const walk = (index: number, parent: Mat4, seen: Set<number>) => {
-    if (seen.has(index)) return;
-    seen.add(index);
-    world[index] = matMul(nodeLocal(json.nodes[index]), parent);
-    for (const child of json.nodes[index].children ?? []) {
-      parentOf.set(child, index);
-      walk(child, world[index], seen);
-    }
-  };
-  for (const root of json.scenes[0].nodes ?? []) walk(root, IDENTITY, new Set<number>());
-
-  const parts: GlbPart[] = [];
-  json.nodes.forEach((node: any, index: number) => {
-    if (node.mesh === undefined) return;
-    const verts: number[][] = [];
-    for (const prim of json.meshes[node.mesh].primitives) {
-      const accessor = json.accessors[prim.attributes.POSITION];
-      const bufferView = json.bufferViews[accessor.bufferView];
-      const stride: number = bufferView.byteStride ?? 12;
-      const base = (bufferView.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
-      for (let i = 0; i < accessor.count; i += 1) {
-        const at = base + i * stride;
-        verts.push(xf(world[index], [
-          binary.readFloatLE(at),
-          binary.readFloatLE(at + 4),
-          binary.readFloatLE(at + 8),
-        ]));
-      }
-    }
-    parts.push({
-      name: node.name,
-      parentName: parentOf.has(index) ? json.nodes[parentOf.get(index) as number].name : null,
-      verts,
-    });
-  });
-  CACHE.set(rel, parts);
-  return parts;
+  if (!cached) throw new Error(`chariot parts not loaded for ${rel}`);
+  return cached;
 }
 
 const axisBounds = (verts: number[][]) => {
@@ -256,20 +212,21 @@ describe('C-8.66C §A — the MOUNTED wheel still clears the chariot body', () =
         const wheelBounds = axisBounds(mountedWheel(variant, side));
 
         // The disc plane — and therefore the whole mounting interface with the
-        // axle and the body's flanks — is the original one, to float32 precision.
-        expect(wheelBounds.min[0]).toBeCloseTo(stockBounds.min[0], 6);
-        expect(wheelBounds.max[0]).toBeCloseTo(stockBounds.max[0], 6);
+        // axle and the body's flanks — is the original one (COMPRESSION-1B
+        // quantization drift measured ≤1.6e-6, hence 5 dp).
+        expect(wheelBounds.min[0]).toBeCloseTo(stockBounds.min[0], 5);
+        expect(wheelBounds.max[0]).toBeCloseTo(stockBounds.max[0], 5);
         // The disc keeps the stock thickness, the same X centre, and its hub
         // centre is the axle's own axis height.
         const thickness = wheelBounds.max[0] - wheelBounds.min[0];
         const stockThickness = stockBounds.max[0] - stockBounds.min[0];
-        expect(thickness).toBeCloseTo(stockThickness, 6);
+        expect(thickness).toBeCloseTo(stockThickness, 5);
         const midX = (wheelBounds.min[0] + wheelBounds.max[0]) / 2;
         const midY = (wheelBounds.min[1] + wheelBounds.max[1]) / 2;
         const midZ = (wheelBounds.min[2] + wheelBounds.max[2]) / 2;
-        expect(midX).toBeCloseTo(side === 'left' ? -CHARIOT_WHEEL_HUB_X : CHARIOT_WHEEL_HUB_X, 6);
-        expect(midY).toBeCloseTo(CHARIOT_WHEEL_HUB_Y, 6);
-        expect(midZ).toBeCloseTo(0, 6);
+        expect(midX).toBeCloseTo(side === 'left' ? -CHARIOT_WHEEL_HUB_X : CHARIOT_WHEEL_HUB_X, 5);
+        expect(midY).toBeCloseTo(CHARIOT_WHEEL_HUB_Y, 5);
+        expect(midZ).toBeCloseTo(0, 5);
       });
 
       test(`${label}: no chariot body part overlaps the wheel except the axle it mounts on`, () => {

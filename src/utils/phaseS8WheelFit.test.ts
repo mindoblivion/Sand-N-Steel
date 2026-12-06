@@ -26,6 +26,9 @@
 // @ts-ignore — bun:test is available at runtime via bun test
 import { describe, test, expect } from 'bun:test';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { NodeIO, type Accessor, type Node as GLTFNode } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 
 import {
   CHARIOT_STOCK_WHEEL_BOTTOM_Y,
@@ -63,41 +66,6 @@ const HARNESS_SRC = code('../components/dev/HorseChariotFitPrototype.tsx');
 
 // ── A real glTF reader: the kit's VERTICES, in the rendered Y-up frame ─────
 type Mat4 = number[];
-const IDENTITY: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-
-function matMul(a: Mat4, b: Mat4): Mat4 {
-  const out = new Array(16).fill(0);
-  for (let col = 0; col < 4; col += 1) {
-    for (let row = 0; row < 4; row += 1) {
-      let sum = 0;
-      for (let k = 0; k < 4; k += 1) sum += a[k * 4 + row] * b[col * 4 + k];
-      out[col * 4 + row] = sum;
-    }
-  }
-  return out;
-}
-
-function nodeLocal(node: any): Mat4 {
-  if (node.matrix) return node.matrix as Mat4;
-  const [tx, ty, tz] = node.translation ?? [0, 0, 0];
-  const [x, y, z, w] = node.rotation ?? [0, 0, 0, 1];
-  const [sx, sy, sz] = node.scale ?? [1, 1, 1];
-  const r: Mat4 = [
-    1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0,
-    2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0,
-    2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0,
-    0, 0, 0, 1,
-  ];
-  const scaled: Mat4 = [...r];
-  for (let i = 0; i < 3; i += 1) {
-    for (let j = 0; j < 3; j += 1) scaled[j * 4 + i] *= [sx, sy, sz][i];
-  }
-  scaled[12] = tx;
-  scaled[13] = ty;
-  scaled[14] = tz;
-  return scaled;
-}
-
 const xf = (m: Mat4, p: number[]): number[] => [
   m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
   m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
@@ -116,55 +84,68 @@ interface KitVariant {
   verts: number[][];
 }
 
+// COMPRESSION-1B: the kit is EXT_meshopt_compression with normalized-int16
+// quantized positions and node-transform compensation, so vertices are read
+// decoded (de-normalized, node world matrix applied) via gltf-transform
+// instead of raw float32 strides from the BIN chunk.
+await MeshoptDecoder.ready;
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+
+function decodedPositions(pos: Accessor): ArrayLike<number> {
+  const raw = pos.getArray();
+  if (!raw || !pos.getNormalized()) return raw ?? [];
+  const denominators: Record<number, number> = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+  const denom = denominators[pos.getComponentType()] ?? 1;
+  const signed = pos.getComponentType() === 5120 || pos.getComponentType() === 5122;
+  const out = new Float64Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = signed ? Math.max(raw[i] / denom, -1) : raw[i] / denom;
+  return out;
+}
+
 const CACHE = new Map<string, KitVariant[]>();
+
+async function loadKitVariants(rel: string): Promise<KitVariant[]> {
+  const bytes = readFileSync(new URL(rel, import.meta.url));
+  const doc = await io.readBinary(new Uint8Array(bytes));
+  const root = doc.getRoot();
+  const scene = root.getDefaultScene() ?? root.listScenes()[0];
+  const readNode = (node: GLTFNode): KitMesh | null => {
+    const mesh = node.getMesh();
+    if (!mesh) return null;
+    const m = node.getWorldMatrix();
+    const verts: number[][] = [];
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      if (!pos) continue;
+      const a = decodedPositions(pos);
+      for (let i = 0; i < pos.getCount(); i++) {
+        verts.push(xf(Array.from(m), [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]));
+      }
+    }
+    return { name: node.getName(), material: mesh.listPrimitives()[0]?.getMaterial()?.getName() ?? '', verts };
+  };
+  const variants: KitVariant[] = scene.listChildren().map((rootNode) => {
+    const meshes: KitMesh[] = [];
+    const visit = (node: GLTFNode) => {
+      const kitMesh = readNode(node);
+      if (kitMesh) meshes.push(kitMesh);
+      for (const child of node.listChildren()) visit(child);
+    };
+    visit(rootNode);
+    return { node: rootNode.getName(), meshes, verts: meshes.flatMap((mesh) => mesh.verts) };
+  });
+  CACHE.set(rel, variants);
+  return variants;
+}
+
+const KIT_VARIANTS = await loadKitVariants(WHEEL_KIT);
 
 function kitVariants(rel: string): KitVariant[] {
   const cached = CACHE.get(rel);
-  if (cached) return cached;
-
-  const bytes = readFileSync(new URL(rel, import.meta.url));
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const jsonLength = view.getUint32(12, true);
-  const json = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString('utf8'));
-  const bin = bytes.subarray(20 + jsonLength + 8);
-
-  const read = (meshIndex: number): number[][] => {
-    const out: number[][] = [];
-    for (const prim of json.meshes[meshIndex].primitives ?? []) {
-      const accessor = json.accessors[prim.attributes.POSITION];
-      const bufferView = json.bufferViews[accessor.bufferView];
-      const start = (bufferView.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
-      const stride = bufferView.byteStride ?? 12;
-      for (let i = 0; i < accessor.count; i += 1) {
-        const offset = start + i * stride;
-        out.push([bin.readFloatLE(offset), bin.readFloatLE(offset + 4), bin.readFloatLE(offset + 8)]);
-      }
-    }
-    return out;
-  };
-
-  const visit = (index: number, parent: Mat4, into: (m: KitMesh) => void): void => {
-    const node = json.nodes[index];
-    const world = matMul(nodeLocal(node), parent);
-    if (node.mesh !== undefined) {
-      const material = json.materials?.[json.meshes[node.mesh].primitives[0].material]?.name ?? '';
-      into({ name: node.name, material, verts: read(node.mesh).map((v) => xf(world, v)) });
-    }
-    for (const child of node.children ?? []) visit(child, world, into);
-  };
-
-  const variants: KitVariant[] = (json.scenes[json.scene ?? 0].nodes as number[]).map((rootIndex) => {
-    const meshes: KitMesh[] = [];
-    visit(rootIndex, IDENTITY, (mesh) => meshes.push(mesh));
-    return {
-      node: json.nodes[rootIndex].name,
-      meshes,
-      verts: meshes.flatMap((mesh) => mesh.verts),
-    };
-  });
-
-  CACHE.set(rel, variants);
-  return variants;
+  if (!cached) throw new Error(`kit variants not loaded for ${rel}`);
+  return cached;
 }
 
 const variantNamed = (node: string): KitVariant => {
@@ -258,14 +239,15 @@ describe('A. The measured fit, re-derived from the shipping wheel kit', () => {
     for (const key of VARIANT_KEYS) {
       const spec = WHEEL_FIT_VARIANTS[key];
       const measured = measureKit(spec.node);
-      // float32 accessors: 1e-4 is four orders below the numbers' own precision.
-      expect(measured.radius, `${key} radius`).toBeCloseTo(spec.radius, 4);
-      expect(measured.bottomY, `${key} kit bottom`).toBeCloseTo(spec.kitBottomY, 4);
-      expect(measured.hubX, `${key} kit hub X`).toBeCloseTo(spec.kitHubX, 4);
-      expect(measured.hubY, `${key} kit hub Y`).toBeCloseTo(CHARIOT_WHEEL_KIT_HUB_Y, 4);
+      // COMPRESSION-1B quantization step ≈2e-5; measured drift ≤6e-5, so
+      // 3 dp is the honest precision (was 4 on float32 accessors).
+      expect(measured.radius, `${key} radius`).toBeCloseTo(spec.radius, 3);
+      expect(measured.bottomY, `${key} kit bottom`).toBeCloseTo(spec.kitBottomY, 3);
+      expect(measured.hubX, `${key} kit hub X`).toBeCloseTo(spec.kitHubX, 3);
+      expect(measured.hubY, `${key} kit hub Y`).toBeCloseTo(CHARIOT_WHEEL_KIT_HUB_Y, 3);
       // The hub is the bronze hub, not merely the bounds centre.
-      expect(measured.bronzeCentre?.[0], `${key} bronze hub X`).toBeCloseTo(spec.kitHubX, 4);
-      expect(measured.bronzeCentre?.[1], `${key} bronze hub Y`).toBeCloseTo(CHARIOT_WHEEL_KIT_HUB_Y, 4);
+      expect(measured.bronzeCentre?.[0], `${key} bronze hub X`).toBeCloseTo(spec.kitHubX, 3);
+      expect(measured.bronzeCentre?.[1], `${key} bronze hub Y`).toBeCloseTo(CHARIOT_WHEEL_KIT_HUB_Y, 3);
     }
   });
 
