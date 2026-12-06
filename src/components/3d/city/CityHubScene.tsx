@@ -1,7 +1,8 @@
 import { canDebitGold } from '../../../utils/goldTransactions';
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Sparkles as DreiSparkles, Sky, Environment, Lightformer, useGLTF } from '@react-three/drei';
+import { Sparkles as DreiSparkles, Sky, Environment, Lightformer } from '@react-three/drei';
+import { preloadGameGLTF } from '../../../utils/gameGLTF';
 import { PlayerProfile, OpponentConfig, FighterState } from '../../../types/game';
 import { VisitorPanel } from '../../hub/VisitorPanel';
 import type { VisitorPurchaseResult } from '../../../utils/visitorPurchase';
@@ -86,7 +87,7 @@ import { getRestEligibility, restCost } from '../../../utils/restRecovery';
 
 // Preload 3D models for instant, seamless city rendering
 try {
-  CORE_3D_ASSETS.forEach((asset) => useGLTF.preload(asset));
+  CORE_3D_ASSETS.forEach((asset) => preloadGameGLTF(asset));
 } catch (e) {
   // Silent fallback
 }
