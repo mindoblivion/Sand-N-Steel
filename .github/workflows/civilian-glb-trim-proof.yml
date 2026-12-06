@@ -3,7 +3,10 @@ name: Civilian GLB compression proof
 # COMPRESSION-1A retired scripts/prepare-civilian-glb.mjs; the civilian trim
 # is now one entry in the manifest-driven compression pipeline. This proof
 # dry-runs that entry (prune 234->8 clips, WebP, meshopt, all gates) and
-# uploads the candidate for inspection. It never writes to public/.
+# uploads the proof output for inspection. It never writes to public/.
+# When the shipped civilian.glb is already compressed, the pipeline runs
+# verify-only and stages no candidate file — the report is the proof then,
+# so the upload covers the whole output directory, not just the candidate.
 
 on:
   pull_request:
@@ -33,10 +36,10 @@ jobs:
       - name: Dry-run the civilian compression entry and verify all gates
         run: node scripts/compress-assets.mjs --only civilian --out /tmp/compression-proof
 
-      - name: Upload candidate GLB for inspection
+      - name: Upload proof output for inspection
         uses: actions/upload-artifact@v4
         with:
           name: civilian-compression-candidate
-          path: /tmp/compression-proof/models/civilian.glb
+          path: /tmp/compression-proof/**
           if-no-files-found: error
           retention-days: 14
