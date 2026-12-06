@@ -29,7 +29,8 @@
 // @ts-ignore — bun:test is available at runtime via bun test
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, type Accessor, type Node as GLTFNode } from '@gltf-transform/core';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import {
   buryMotteFlange,
@@ -62,7 +63,47 @@ import { DECK_TOP_Y, DECK_THICKNESS, DECK_Z_INNER, DECK_Z_OUTER } from '../compo
 const GLB_PATH = new URL('../../public/_workspace_motte_normals.glb', import.meta.url);
 const GLB_BYTES = readFileSync(GLB_PATH);
 
-const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(new Uint8Array(GLB_BYTES));
+// COMPRESSION-1B: the motte GLB is EXT_meshopt_compression with
+// normalized-int16 quantized positions and node-transform compensation.
+await MeshoptDecoder.ready;
+const doc = await new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+  .readBinary(new Uint8Array(GLB_BYTES));
+
+/**
+ * Authored model-space positions, decoded from the quantized accessor:
+ * authored = nodeScale · de-normalized + R⁻¹ · nodeTranslation, where the
+ * node TRS carries the KHR_mesh_quantization compensation on top of the
+ * original Z-up→Y-up rotation. This is the space every measurement below
+ * (and buryMotteFlange at runtime) was written against.
+ */
+function authoredPositions(node: GLTFNode, pos: Accessor): Float32Array {
+  const raw = pos.getArray() ?? [];
+  const out = new Float32Array(pos.getCount() * 3);
+  if (!pos.getNormalized()) {
+    out.set(raw as ArrayLike<number>);
+    return out;
+  }
+  const denominators: Record<number, number> = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+  const denom = denominators[pos.getComponentType()] ?? 1;
+  const s = node.getScale()[0];
+  const [tx, ty, tz] = node.getTranslation();
+  const [qx, qy, qz, qw] = node.getRotation();
+  // R⁻¹ · t for a unit quaternion: t + 2·(w·(q×t) − q×(q×t)) with q negated.
+  const cx = qy * tz - qz * ty;
+  const cy = qz * tx - qx * tz;
+  const cz = qx * ty - qy * tx;
+  const offset = [
+    tx - 2 * qw * cx + 2 * (qy * cz - qz * cy),
+    ty - 2 * qw * cy + 2 * (qz * cx - qx * cz),
+    tz - 2 * qw * cz + 2 * (qx * cy - qy * cx),
+  ];
+  for (let i = 0; i < raw.length; i++) {
+    out[i] = Math.max(raw[i] / denom, -1) * s + offset[i % 3];
+  }
+  return out;
+}
 const grassMesh = doc.getRoot().listMeshes().find((m) => m.getName() === 'Motte_Grass');
 if (!grassMesh) throw new Error('Motte_Grass mesh missing from the shipping asset');
 const grassPrim = grassMesh.listPrimitives()[0];
@@ -70,7 +111,9 @@ const positionAccessor = grassPrim.getAttribute('POSITION');
 if (!positionAccessor) throw new Error('Motte_Grass has no POSITION attribute');
 
 /** Model space, Z-up: X and Y span the ground plane, Z is height. */
-const MODEL = positionAccessor.getArray() as Float32Array;
+const grassNode = doc.getRoot().listNodes().find((n) => n.getMesh() === grassMesh);
+if (!grassNode) throw new Error('Motte_Grass node missing from the shipping asset');
+const MODEL = authoredPositions(grassNode, positionAccessor);
 const VERTEX_COUNT = positionAccessor.getCount();
 
 const modelX = (i: number) => MODEL[i * 3];
@@ -123,12 +166,13 @@ describe('A. The asset really carries a flat ground-level flange', () => {
   test('the flange crests stand 0.05 ABOVE the city ground plane', () => {
     const aboveGround = FLANGE_INDICES.filter((i) => toWorldY(modelZ(i)) > GROUND_PLANE_ELEVATION_Y);
     expect(aboveGround.length).toBeGreaterThan(100);
-    // The crest rings sit at exactly Y = 0 …
+    // The crest rings sit at Y = 0 (COMPRESSION-1B quantization: model-Z
+    // step 80/32767 ≈ 0.0024, ≈0.0008 world — tolerance is ~2 steps)…
     const highest = Math.max(...FLANGE_INDICES.map((i) => toWorldY(modelZ(i))));
-    expect(highest).toBeCloseTo(0, 6);
+    expect(Math.abs(highest)).toBeLessThan(0.002);
     // … while the sand ground plane is below them, so the green stands proud.
     expect(GROUND_PLANE_ELEVATION_Y).toBeLessThan(0);
-    expect(highest - GROUND_PLANE_ELEVATION_Y).toBeCloseTo(0.05, 6);
+    expect(highest - GROUND_PLANE_ELEVATION_Y).toBeCloseTo(0.05, 2);
   });
 
   test('the flange troughs sink below the ground plane — hence the bands', () => {
@@ -154,10 +198,11 @@ describe('A. The asset really carries a flat ground-level flange', () => {
 
   test('the mound itself is a real slope rising to the summit, not a plate', () => {
     const moundTop = Math.max(...MOUND_INDICES.map((i) => toWorldY(modelZ(i))));
-    expect(moundTop).toBeCloseTo(SUMMIT_Y, 4);
+    // Within ~2 quantization steps of the summit (see crest note above).
+    expect(Math.abs(moundTop - SUMMIT_Y)).toBeLessThan(0.002);
     const foot = MOUND_INDICES.filter((i) => Math.abs(levelAt(i) - SUMMIT_SLOPE_FOOT_SCALE) < FOOT_LEVEL_EPS);
     expect(foot.length).toBe(128);
-    for (const i of foot) expect(toWorldY(modelZ(i))).toBeCloseTo(0, 6);
+    for (const i of foot) expect(Math.abs(toWorldY(modelZ(i)))).toBeLessThan(0.002);
   });
 });
 
@@ -176,7 +221,7 @@ describe('B. buryMotteFlange sinks the flange below the ground plane', () => {
       expect(correctedWorldY(i)).toBeLessThan(GROUND_PLANE_ELEVATION_Y - 0.5);
     }
     // The crest rings land exactly on the buried depth; deeper troughs stay put.
-    const crests = FLANGE_INDICES.filter((i) => Math.abs(modelZ(i)) < 1e-6);
+    const crests = FLANGE_INDICES.filter((i) => Math.abs(modelZ(i)) < 0.005); // crest ring, ±2 quantization steps
     expect(crests.length).toBeGreaterThan(100);
     for (const i of crests) expect(correctedWorldY(i)).toBeCloseTo(MOTTE_FLANGE_BURIED_WORLD_Y, 4);
   });
@@ -254,11 +299,11 @@ describe('C. The mound, the terrain contract and the route are untouched', () =>
       [-51, MOTTE_CENTER_Z + 16.04, 2.3588],
       [-62, MOTTE_CENTER_Z + 19.499, 0],
     ] as const) {
-      const verts = cardinal.filter((i) => Math.abs(modelY(i) - my) < 1e-3);
+      const verts = cardinal.filter((i) => Math.abs(modelY(i) - my) < 0.01); // quantization step 0.0024, measured drift ≤0.0061
       expect(verts.length).toBeGreaterThan(0);
       for (const i of verts) {
         expect(toWorldZ(modelY(i))).toBeCloseTo(wZ, 2);
-        expect(toWorldY(modelZ(i))).toBeCloseTo(wY, 3);
+        expect(toWorldY(modelZ(i))).toBeCloseTo(wY, 2); // quantization drift ≤0.0011 world
       }
     }
     // …and every one of them is byte-identical after the correction.
@@ -306,18 +351,19 @@ describe('C. The mound, the terrain contract and the route are untouched', () =>
       .toEqual(['Moat_Water', 'Motte_Grass', 'Ramp_Dirt']);
   });
 
-  test('POSITION is FLOAT and interleaved with NORMAL — hence the component owns a copy', () => {
+  test('POSITION is quantized int16 under meshopt — hence the component dequantizes its copy', () => {
     const json = glbJson();
     const mesh = json.meshes.find((m: any) => m.name === 'Motte_Grass');
     const attributes = mesh.primitives[0].attributes;
     const accessor = json.accessors[attributes.POSITION];
-    expect(accessor.componentType).toBe(5126);            // FLOAT
+    // COMPRESSION-1B: normalized-int16 POSITION (was FLOAT interleaved with
+    // NORMAL); getX() returns raw integers, so NorthernMotte dequantizes
+    // into authored model space before buryMotteFlange (brief §1.6).
+    expect(accessor.componentType).toBe(5122);            // SHORT
+    expect(accessor.normalized).toBe(true);
     expect(accessor.count).toBe(VERTEX_COUNT);
-    // 24-byte records shared with NORMAL: three hands back an
-    // InterleavedBufferAttribute, so the flange cannot be sunk in place —
-    // which is why NorthernMotte copies the positions out first.
-    expect(json.bufferViews[accessor.bufferView].byteStride).toBe(24);
-    expect(json.accessors[attributes.NORMAL].bufferView).toBe(accessor.bufferView);
+    expect(json.extensionsRequired).toContain('EXT_meshopt_compression');
+    expect(json.extensionsRequired).toContain('KHR_mesh_quantization');
   });
 
   test('every pinned gameplay constant and the collision registry are untouched', () => {

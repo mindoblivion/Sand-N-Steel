@@ -32,9 +32,21 @@ import { SUMMIT_Y, MOTTE_CENTER_X, MOTTE_CENTER_Z, MOTTE_SCALE } from './terrain
 const GLB_REL = '../../public/_workspace_roman_fortress_normals_candidate.glb';
 const SRC_REL = '../components/3d/city/NorthernFortress.tsx';
 
-interface GltfNode { name?: string; mesh?: number; matrix?: number[] }
+interface GltfNode {
+  name?: string;
+  mesh?: number;
+  matrix?: number[];
+  translation?: number[];
+  rotation?: number[];
+  scale?: number[];
+}
 interface GltfMesh { primitives: { attributes: { POSITION: number } }[] }
-interface GltfAccessor { min?: number[]; max?: number[] }
+interface GltfAccessor {
+  min?: number[];
+  max?: number[];
+  componentType?: number;
+  normalized?: boolean;
+}
 interface GltfJson { nodes: GltfNode[]; meshes: GltfMesh[]; accessors: GltfAccessor[] }
 
 /** Parse the JSON chunk out of a binary glTF (.glb) container. */
@@ -111,17 +123,45 @@ function parentMatrix(rotation: number[]): THREE.Matrix4 {
   );
 }
 
+/** A node's local matrix: explicit matrix, or TRS composed (COMPRESSION-1B
+ *  quantization rewrote the node matrices as TRS carrying the compensation). */
+function nodeMatrix(node: GltfNode): THREE.Matrix4 {
+  if (node.matrix && node.matrix.length === 16) {
+    return new THREE.Matrix4().fromArray(node.matrix);
+  }
+  const t = node.translation ?? [0, 0, 0];
+  const r = node.rotation ?? [0, 0, 0, 1];
+  const sc = node.scale ?? [1, 1, 1];
+  return new THREE.Matrix4().compose(
+    new THREE.Vector3(t[0], t[1], t[2]),
+    new THREE.Quaternion(r[0], r[1], r[2], r[3]),
+    new THREE.Vector3(sc[0], sc[1], sc[2]),
+  );
+}
+
+/** De-normalized accessor bound (quantized positions are normalized int16). */
+function decodedBound(accessor: GltfAccessor, bound: number[]): number[] {
+  if (!accessor.normalized) return bound;
+  const denom =
+    accessor.componentType === 5120 ? 127
+    : accessor.componentType === 5121 ? 255
+    : accessor.componentType === 5123 ? 65535
+    : 32767;
+  const signed = accessor.componentType === 5120 || accessor.componentType === 5122;
+  return bound.map((v) => (signed ? Math.max(v / denom, -1) : v / denom));
+}
+
 /** World-space AABB of every fortress mesh under the given parent transform. */
 function fortressWorldBounds(parent: THREE.Matrix4): THREE.Box3 {
   const bounds = new THREE.Box3();
   for (const node of gltf.nodes) {
-    if (typeof node.mesh !== 'number' || !node.matrix || node.matrix.length !== 16) continue;
-    const world = parent.clone().multiply(new THREE.Matrix4().fromArray(node.matrix));
+    if (typeof node.mesh !== 'number') continue;
+    const world = parent.clone().multiply(nodeMatrix(node));
     for (const prim of gltf.meshes[node.mesh].primitives) {
       const accessor = gltf.accessors[prim.attributes.POSITION];
       if (!accessor?.min || !accessor?.max) continue;
-      const [minX, minY, minZ] = accessor.min;
-      const [maxX, maxY, maxZ] = accessor.max;
+      const [minX, minY, minZ] = decodedBound(accessor, accessor.min);
+      const [maxX, maxY, maxZ] = decodedBound(accessor, accessor.max);
       for (const x of [minX, maxX]) {
         for (const y of [minY, maxY]) {
           for (const z of [minZ, maxZ]) {
@@ -152,28 +192,35 @@ function fortressRect(id: string): RectCollider {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('A. Fortress GLB nodes already carry the Z-up → Y-up conversion', () => {
-  test('every node uses an explicit 4×4 matrix', () => {
+  test('every node carries the conversion as TRS (quantization compensation)', () => {
+    // COMPRESSION-1B: node matrices were rewritten as TRS — the -90° X
+    // rotation plus a uniform scale/translation compensating the
+    // normalized-int16 quantized positions.
     expect(gltf.nodes.length).toBeGreaterThan(0);
     for (const node of gltf.nodes) {
-      expect(node.matrix?.length).toBe(16);
+      expect(node.rotation).toHaveLength(4);
+      expect(node.scale).toHaveLength(3);
+      expect(node.scale![0]).toBeCloseTo(node.scale![1], 9);
+      expect(node.scale![0]).toBeCloseTo(node.scale![2], 9);
+      expect(node.scale![0]).toBeGreaterThan(0);
     }
   });
 
-  test('each node matrix equals a -90° rotation about X', () => {
-    const expected = new THREE.Matrix4().makeRotationX(-Math.PI / 2).elements;
+  test('each node rotation equals a -90° rotation about X', () => {
+    const expected = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
     for (const node of gltf.nodes) {
-      const actual = new THREE.Matrix4().fromArray(node.matrix!).elements;
-      for (let i = 0; i < 16; i++) {
-        expect(actual[i]).toBeCloseTo(expected[i], 9);
-      }
+      const r = node.rotation!;
+      const actual = new THREE.Quaternion(r[0], r[1], r[2], r[3]);
+      expect(Math.abs(actual.dot(expected))).toBeCloseTo(1, 9);
     }
   });
 
   test('each node maps model +Z (up) → world +Y and model +Y → world −Z', () => {
     for (const node of gltf.nodes) {
-      const m = new THREE.Matrix4().fromArray(node.matrix!);
-      const up = new THREE.Vector3(0, 0, 1).applyMatrix4(m);
-      const towardCity = new THREE.Vector3(0, 1, 0).applyMatrix4(m);
+      const r = node.rotation!;
+      const q = new THREE.Quaternion(r[0], r[1], r[2], r[3]);
+      const up = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+      const towardCity = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
       expect([up.x, up.y, up.z].map((v) => Math.round(v))).toEqual([0, 1, 0]);
       expect([towardCity.x, towardCity.y, towardCity.z].map((v) => Math.round(v))).toEqual([0, 0, -1]);
     }
@@ -183,10 +230,19 @@ describe('A. Fortress GLB nodes already carry the Z-up → Y-up conversion', () 
     const stone = gltf.nodes.find((n) => n.name === 'Fortress_Stone');
     expect(stone).toBeDefined();
     const accessor = gltf.accessors[gltf.meshes[stone!.mesh!].primitives[0].attributes.POSITION];
-    expect(accessor.min![2]).toBeCloseTo(0, 6);                 // base sits on Z=0 (up axis)
-    expect(accessor.max![2]).toBeGreaterThan(20);               // tower height on +Z
-    expect(accessor.max![0]).toBeCloseTo(-accessor.min![0], 6); // 70 units wide
-    expect(accessor.max![1]).toBeCloseTo(-accessor.min![1], 6); // 70 units deep
+    // Authored bounds: scale · de-normalized + R⁻¹ · translation.
+    const s = stone!.scale![0];
+    const r = stone!.rotation!;
+    const offset = new THREE.Vector3(...(stone!.translation ?? [0, 0, 0])).applyQuaternion(
+      new THREE.Quaternion(r[0], r[1], r[2], r[3]).invert(),
+    );
+    const min = decodedBound(accessor, accessor.min!).map((v, i) => v * s + offset.getComponent(i));
+    const max = decodedBound(accessor, accessor.max!).map((v, i) => v * s + offset.getComponent(i));
+    // Quantization step is 35/32767 ≈ 0.0011 model units.
+    expect(min[2]).toBeCloseTo(0, 2);                 // base sits on Z=0 (up axis)
+    expect(max[2]).toBeGreaterThan(20);               // tower height on +Z
+    expect(max[0]).toBeCloseTo(-min[0], 2);           // 70 units wide
+    expect(max[1]).toBeCloseTo(-min[1], 2);           // 70 units deep
   });
 });
 
@@ -224,17 +280,17 @@ describe('B. NorthernFortress applies no duplicate rotation', () => {
 
 describe('C. Composed world-space bounds match the collision assumptions', () => {
   test('X span is [-10.5, 10.5] (21-unit footprint)', () => {
-    expect(bounds.min.x).toBeCloseTo(-10.5, 6);
-    expect(bounds.max.x).toBeCloseTo(10.5, 6);
+    expect(bounds.min.x).toBeCloseTo(-10.5, 3); // quantization step ≈0.0003 world
+    expect(bounds.max.x).toBeCloseTo(10.5, 3);
   });
 
   test('the base sits on the motte summit (Y = 4.7175) and the top is Y ≈ 12.64', () => {
     // The group's Y is resolved from terrainHeight's SUMMIT_Y (4.7175) rather
     // than the rounded 4.72 literal this suite was written against, so the
     // composed base is now exactly the summit height.
-    expect(bounds.min.y).toBeCloseTo(SUMMIT_Y, 6);
-    expect(bounds.max.y).toBeCloseTo(SUMMIT_Y + 7.92, 6); // 26.4 model × 0.30
-    expect(bounds.max.y).toBeCloseTo(12.6375, 6);
+    expect(bounds.min.y).toBeCloseTo(SUMMIT_Y, 3);
+    expect(bounds.max.y).toBeCloseTo(SUMMIT_Y + 7.92, 3); // 26.4 model × 0.30
+    expect(bounds.max.y).toBeCloseTo(12.6375, 3);
     // Cross-check against the terrain module rather than a second literal.
     expect(Math.abs(bounds.min.y - SUMMIT_Y)).toBeLessThan(0.005);
   });
@@ -243,18 +299,18 @@ describe('C. Composed world-space bounds match the collision assumptions', () =>
     // The fortress's own ∓10.5 world half-footprint about the motte centre the
     // group transform now resolves to; C-8.37 and C-8.38 each moved the group
     // 5.0 north.
-    expect(bounds.min.z).toBeCloseTo(MOTTE_CENTER_Z - 10.5, 6); // -92.0
-    expect(bounds.max.z).toBeCloseTo(MOTTE_CENTER_Z + 10.5, 6); // -71.0
-    expect(bounds.min.z).toBeCloseTo(-92.0, 6);
-    expect(bounds.max.z).toBeCloseTo(-71.0, 6);
+    expect(bounds.min.z).toBeCloseTo(MOTTE_CENTER_Z - 10.5, 3); // -92.0
+    expect(bounds.max.z).toBeCloseTo(MOTTE_CENTER_Z + 10.5, 3); // -71.0
+    expect(bounds.min.z).toBeCloseTo(-92.0, 3);
+    expect(bounds.max.z).toBeCloseTo(-71.0, 3);
   });
 
   test('wall collider centerlines sit on the visual faces', () => {
-    expect(fortressRect('fortress-east').cx).toBeCloseTo(bounds.max.x, 6);
-    expect(fortressRect('fortress-west').cx).toBeCloseTo(bounds.min.x, 6);
-    expect(fortressRect('fortress-south-l').cz).toBeCloseTo(bounds.max.z, 6);
-    expect(fortressRect('fortress-south-r').cz).toBeCloseTo(bounds.max.z, 6);
-    expect(fortressRect('fortress-north').cz).toBeCloseTo(bounds.min.z, 6);
+    expect(fortressRect('fortress-east').cx).toBeCloseTo(bounds.max.x, 3);
+    expect(fortressRect('fortress-west').cx).toBeCloseTo(bounds.min.x, 3);
+    expect(fortressRect('fortress-south-l').cz).toBeCloseTo(bounds.max.z, 3);
+    expect(fortressRect('fortress-south-r').cz).toBeCloseTo(bounds.max.z, 3);
+    expect(fortressRect('fortress-north').cz).toBeCloseTo(bounds.min.z, 3);
   });
 });
 

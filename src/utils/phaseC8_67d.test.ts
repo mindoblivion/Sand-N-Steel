@@ -207,8 +207,10 @@ const near = (measured: number, constant: number) => Math.abs(measured - constan
 describe('C-8.67D §A — the shipping chariot, re-measured from the file', () => {
   test('the asset is the one C-8.66B/C-8.66C audited: bytes, hash, shape', () => {
     const bytes = readFileSync(CHARIOT_GLB);
-    expect(bytes.length).toBe(202280);
-    expect(createHash('sha256').update(bytes).digest('hex').slice(0, 8)).toBe('49e132e6');
+    // COMPRESSION-1B re-pin: meshopt-compressed shipping file (was 202280
+    // bytes / 49e132e6; geometry re-measured throughout this suite).
+    expect(bytes.length).toBe(54528);
+    expect(createHash('sha256').update(bytes).digest('hex').slice(0, 8)).toBe('9a0da20b');
 
     const root = chariotDoc.getRoot();
     expect(root.listNodes().length).toBe(26);
@@ -888,7 +890,7 @@ describe('C-8.67D §G — the horse-asset inventory: what exists, and what it is
       expect(kit.getRoot().listMeshes().length).toBe(15);
       // The kit is the four wheel variants the workshop knows about, and nothing else.
       expect([...worldBounds(kit).keys()].filter((n) => /^Wheel_/.test(n)).length).toBeGreaterThan(0);
-      expect(createHash('sha256').update(readFileSync(WHEEL_KIT_GLB)).digest('hex').slice(0, 8)).toBe('d5b36add');
+      expect(createHash('sha256').update(readFileSync(WHEEL_KIT_GLB)).digest('hex').slice(0, 8)).toBe('6f6c45d7'); // COMPRESSION-1B compressed kit (was d5b36add)
     });
   });
 });
@@ -1041,8 +1043,8 @@ describe('C-8.67D §H — the module is a plan, and nothing was rendered', () =>
   });
 
   test('the two chariot GLBs are byte-identical to their audited hashes', () => {
-    expect(createHash('sha256').update(readFileSync(CHARIOT_GLB)).digest('hex').slice(0, 8)).toBe('49e132e6');
-    expect(createHash('sha256').update(readFileSync(WHEEL_KIT_GLB)).digest('hex').slice(0, 8)).toBe('d5b36add');
+    expect(createHash('sha256').update(readFileSync(CHARIOT_GLB)).digest('hex').slice(0, 8)).toBe('9a0da20b'); // COMPRESSION-1B (was 49e132e6)
+    expect(createHash('sha256').update(readFileSync(WHEEL_KIT_GLB)).digest('hex').slice(0, 8)).toBe('6f6c45d7'); // COMPRESSION-1B compressed kit (was d5b36add)
     // The workshop's own wheel-fit constant is unchanged by this phase.
     expect(WORKSHOP_WHEEL_HUB_X).toBe(0.7);
   });

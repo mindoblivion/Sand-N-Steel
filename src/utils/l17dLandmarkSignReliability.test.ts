@@ -447,7 +447,17 @@ describe('L17D §C — the nine asset mappings and mounting parameters', () => {
       expect(sign.assetPath).toBe(`/signs/${sign.id}/${sign.id}.glb`);
       const path = new URL(`../../public/signs/${sign.id}/${sign.id}.glb`, import.meta.url);
       expect(existsSync(path)).toBe(true);
-      expect(readFileSync(path).byteLength).toBeGreaterThan(50_000);
+      // COMPRESSION-1B: the old >50,000-byte pin meant "the real asset is
+      // present"; compressed signs are 24–29 KB, so assert the GLB's
+      // structure instead (brief §1.6) — magic, 13 meshes, sign/post nodes.
+      const bytes = readFileSync(path);
+      expect(bytes.toString('ascii', 0, 4)).toBe('glTF');
+      const jsonLength = bytes.readUInt32LE(12);
+      const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength));
+      expect(gltf.meshes).toHaveLength(13);
+      const nodeNames = (gltf.nodes ?? []).map((n: { name?: string }) => n.name);
+      expect(nodeNames).toContain('sign');
+      expect(nodeNames).toContain('post');
     }
     expect(new Set(LANDMARK_SIGNS.map((s) => s.assetPath)).size).toBe(9);
     expect(Object.keys(LANDMARK_SIGNS_BY_ID).sort()).toEqual(LANDMARK_SIGNS.map((s) => s.id).sort());

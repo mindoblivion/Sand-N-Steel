@@ -36,7 +36,8 @@
 // @ts-ignore — bun:test is available at runtime via bun test
 import { describe, test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, type Accessor, type Node as GLTFNode } from '@gltf-transform/core';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { buryMotteFlange } from './motteSurface';
 import {
@@ -82,7 +83,47 @@ import { CITY_COLLIDERS } from './collisionShapes';
 const GLB_PATH = new URL('../../public/_workspace_motte_normals.glb', import.meta.url);
 const GLB_BYTES = readFileSync(GLB_PATH);
 
-const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(new Uint8Array(GLB_BYTES));
+// COMPRESSION-1B: the motte GLB is EXT_meshopt_compression with
+// normalized-int16 quantized positions and node-transform compensation.
+await MeshoptDecoder.ready;
+const doc = await new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+  .readBinary(new Uint8Array(GLB_BYTES));
+
+/**
+ * Authored model-space positions, decoded from the quantized accessor:
+ * authored = nodeScale · de-normalized + R⁻¹ · nodeTranslation, where the
+ * node TRS carries the KHR_mesh_quantization compensation on top of the
+ * original Z-up→Y-up rotation. This is the space every measurement below
+ * (and buryMotteFlange at runtime) was written against.
+ */
+function authoredPositions(node: GLTFNode, pos: Accessor): Float32Array {
+  const raw = pos.getArray() ?? [];
+  const out = new Float32Array(pos.getCount() * 3);
+  if (!pos.getNormalized()) {
+    out.set(raw as ArrayLike<number>);
+    return out;
+  }
+  const denominators: Record<number, number> = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+  const denom = denominators[pos.getComponentType()] ?? 1;
+  const s = node.getScale()[0];
+  const [tx, ty, tz] = node.getTranslation();
+  const [qx, qy, qz, qw] = node.getRotation();
+  // R⁻¹ · t for a unit quaternion: t + 2·(w·(q×t) − q×(q×t)) with q negated.
+  const cx = qy * tz - qz * ty;
+  const cy = qz * tx - qx * tz;
+  const cz = qx * ty - qy * tx;
+  const offset = [
+    tx - 2 * qw * cx + 2 * (qy * cz - qz * cy),
+    ty - 2 * qw * cy + 2 * (qz * cx - qx * cz),
+    tz - 2 * qw * cz + 2 * (qx * cy - qy * cx),
+  ];
+  for (let i = 0; i < raw.length; i++) {
+    out[i] = Math.max(raw[i] / denom, -1) * s + offset[i % 3];
+  }
+  return out;
+}
 const grassMesh = doc.getRoot().listMeshes().find((m) => m.getName() === 'Motte_Grass');
 if (!grassMesh) throw new Error('Motte_Grass mesh missing from the shipping asset');
 const positionAccessor = grassMesh.listPrimitives()[0].getAttribute('POSITION');
@@ -90,20 +131,13 @@ if (!positionAccessor) throw new Error('Motte_Grass has no POSITION attribute');
 const VERTEX_COUNT = positionAccessor.getCount();
 
 /**
- * Model space is Z-up (X and Y span the ground plane, Z is height) and the GLB
- * interleaves POSITION with NORMAL, so the positions are read through the
- * accessor API into a dense buffer rather than by raw stride.
+ * Model space is Z-up (X and Y span the ground plane, Z is height).
+ * COMPRESSION-1B quantized POSITION to normalized int16; authoredPositions
+ * decodes it back to the authored model space this suite measures.
  */
-const MODEL = new Float32Array(VERTEX_COUNT * 3);
-{
-  const tmp: number[] = [0, 0, 0];
-  for (let i = 0; i < VERTEX_COUNT; i++) {
-    positionAccessor.getElement(i, tmp);
-    MODEL[i * 3] = tmp[0];
-    MODEL[i * 3 + 1] = tmp[1];
-    MODEL[i * 3 + 2] = tmp[2];
-  }
-}
+const grassNode = doc.getRoot().listNodes().find((n) => n.getMesh() === grassMesh);
+if (!grassNode) throw new Error('Motte_Grass node missing from the shipping asset');
+const MODEL = authoredPositions(grassNode, positionAccessor);
 
 /** The mound as it renders: the C-8.35 flange burial applied to a copy. */
 const CORRECTED = new Float32Array(MODEL);

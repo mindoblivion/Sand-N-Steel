@@ -29,8 +29,9 @@
 // @ts-ignore — bun:test is available at runtime via bun test
 import { describe, test, expect } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { NodeIO } from '@gltf-transform/core';
+import { NodeIO, type Accessor, type Node as GLTFNode } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 import {
   LANDMARK_SIGNS,
   LANDMARK_SIGNS_BY_ID,
@@ -85,7 +86,54 @@ const code = (source: string): string =>
     .filter((line) => !line.trimStart().startsWith('//'))
     .join('\n');
 
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// COMPRESSION-1B: sign GLBs are EXT_meshopt_compression with normalized-int16
+// quantized positions; the node transform carries the compensation, so bounds
+// are measured on decoded world-space vertices (brief §1.6), not raw
+// accessor min/max.
+await MeshoptDecoder.ready;
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+
+function decodedPositions(pos: Accessor): ArrayLike<number> {
+  const raw = pos.getArray();
+  if (!raw || !pos.getNormalized()) return raw ?? [];
+  const denominators: Record<number, number> = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 };
+  const denom = denominators[pos.getComponentType()] ?? 1;
+  const signed = pos.getComponentType() === 5120 || pos.getComponentType() === 5122;
+  const out = new Float64Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = signed ? Math.max(raw[i] / denom, -1) : raw[i] / denom;
+  return out;
+}
+
+/** Decoded asset-space bounds of one node's mesh (world matrix applied). */
+function nodeBounds(node: GLTFNode): { min: number[]; max: number[]; vertices: number } {
+  const m = node.getWorldMatrix();
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  let vertices = 0;
+  for (const prim of node.getMesh()?.listPrimitives() ?? []) {
+    const pos = prim.getAttribute('POSITION');
+    if (!pos) continue;
+    const a = decodedPositions(pos);
+    vertices += pos.getCount();
+    for (let i = 0; i < pos.getCount(); i++) {
+      const x = a[i * 3];
+      const y = a[i * 3 + 1];
+      const z = a[i * 3 + 2];
+      const w = [
+        m[0] * x + m[4] * y + m[8] * z + m[12],
+        m[1] * x + m[5] * y + m[9] * z + m[13],
+        m[2] * x + m[6] * y + m[10] * z + m[14],
+      ];
+      for (let axis = 0; axis < 3; axis++) {
+        if (w[axis] < min[axis]) min[axis] = w[axis];
+        if (w[axis] > max[axis]) max[axis] = w[axis];
+      }
+    }
+  }
+  return { min, max, vertices };
+}
 
 describe('L17B §A — sign data', () => {
   test('nine non-Colosseum signs, each named once', () => {
@@ -168,17 +216,21 @@ describe('L17B §B — the shipping assets', () => {
   for (const sign of LANDMARK_SIGNS) {
     test(`${sign.id}: plate bounds agree with the published dimensions`, async () => {
       const bytes = readFileSync(new URL(`../../public/signs/${sign.id}/${sign.id}.glb`, import.meta.url));
-      expect(bytes.byteLength).toBeGreaterThan(50_000);
       const doc = await io.readBinary(new Uint8Array(bytes));
       const root = doc.getRoot();
+      // COMPRESSION-1B: the old >50,000-byte pin meant "the real asset is
+      // present"; compressed signs are 24–29 KB, so the pin is now the
+      // asset's structure (brief §1.6) — 13 meshes, thousands of vertices.
+      expect(root.listMeshes()).toHaveLength(13);
+      let totalVertices = 0;
+      for (const node of root.listNodes()) totalVertices += nodeBounds(node).vertices;
+      expect(totalVertices).toBeGreaterThan(2_000);
       const signNode = root.listNodes().find((n) => n.getName() === 'sign');
       const postNode = root.listNodes().find((n) => n.getName() === 'post');
       expect(signNode).toBeDefined();
       expect(postNode).toBeDefined();
 
-      const plate = signNode!.getMesh()!.listPrimitives()[0].getAttribute('POSITION')!;
-      const min = plate.getMin([]);
-      const max = plate.getMax([]);
+      const { min, max } = nodeBounds(signNode!);
 
       // Plate width: the one dimension that differs per sign (published to 3 dp).
       expect(max[0] - min[0]).toBeCloseTo(sign.plateWidth, 2);
@@ -196,17 +248,11 @@ describe('L17B §B — the shipping assets', () => {
       let bodyMaxY = -Infinity;
       let bodyMaxAbsZ = 0;
       for (const node of root.listNodes()) {
-        const mesh = node.getMesh();
-        if (!mesh) continue;
-        for (const prim of mesh.listPrimitives()) {
-          const pos = prim.getAttribute('POSITION');
-          if (!pos) continue;
-          const pMin = pos.getMin([]);
-          const pMax = pos.getMax([]);
-          bodyMinY = Math.min(bodyMinY, pMin[1]);
-          bodyMaxY = Math.max(bodyMaxY, pMax[1]);
-          bodyMaxAbsZ = Math.max(bodyMaxAbsZ, Math.abs(pMin[2]), Math.abs(pMax[2]));
-        }
+        if (!node.getMesh()) continue;
+        const b = nodeBounds(node);
+        bodyMinY = Math.min(bodyMinY, b.min[1]);
+        bodyMaxY = Math.max(bodyMaxY, b.max[1]);
+        bodyMaxAbsZ = Math.max(bodyMaxAbsZ, Math.abs(b.min[2]), Math.abs(b.max[2]));
       }
       expect(bodyMinY).toBeCloseTo(0, 3);
       expect(bodyMaxY).toBeCloseTo(LANDMARK_SIGN_ASSET_BOUNDS.height, 2);

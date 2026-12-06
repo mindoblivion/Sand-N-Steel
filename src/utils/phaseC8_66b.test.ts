@@ -200,7 +200,7 @@ function subtreeBounds(rel: string, nodeName: string): Bounds {
     expect(visited.has(index)).toBe(false);
     visited.add(index);
     const node = json.nodes[index];
-    world[index] = matMul(nodeLocal(node), parent);
+    world[index] = matMul(parent, nodeLocal(node));
     for (const child of node.children ?? []) visit(child, world[index], visited);
   };
   const rootIndex = json.nodes.findIndex((n) => n.name === nodeName);
@@ -217,9 +217,20 @@ function subtreeBounds(rel: string, nodeName: string): Bounds {
     if (node.mesh !== undefined) {
       for (const prim of json.meshes[node.mesh].primitives) {
         const accessor = json.accessors[prim.attributes.POSITION];
-        for (const cx of [accessor.min[0], accessor.max[0]]) {
-          for (const cy of [accessor.min[1], accessor.max[1]]) {
-            for (const cz of [accessor.min[2], accessor.max[2]]) {
+        // COMPRESSION-1B: POSITION is normalized-int16 quantized; accessor
+        // min/max are raw integers until de-normalized (node TRS carries
+        // the compensation, applied via world[index] below).
+        const denom =
+          accessor.componentType === 5120 ? 127
+          : accessor.componentType === 5121 ? 255
+          : accessor.componentType === 5123 ? 65535
+          : 32767;
+        const signed = accessor.componentType === 5120 || accessor.componentType === 5122;
+        const dec = (v: number) =>
+          accessor.normalized ? (signed ? Math.max(v / denom, -1) : v / denom) : v;
+        for (const cx of [dec(accessor.min[0]), dec(accessor.max[0])]) {
+          for (const cy of [dec(accessor.min[1]), dec(accessor.max[1])]) {
+            for (const cz of [dec(accessor.min[2]), dec(accessor.max[2])]) {
               const p = xf(world[index], [cx, cy, cz]);
               for (let k = 0; k < 3; k += 1) {
                 min[k] = Math.min(min[k], p[k]);
@@ -252,9 +263,11 @@ const ry = (p: number[], theta: number): number[] => [
 const CHARIOT = '../../public/_workspace_chariot_model_RomanChariot.glb';
 const WHEEL_KIT = '../../public/_workspace_chariot_model_RomanChariot_WheelKit.glb';
 
+// COMPRESSION-1B re-pin: hashes of the meshopt-compressed shipping files
+// (geometry re-measured in §F above; brief §1.6).
 const AUDITED_HASHES: Record<string, string> = {
-  [CHARIOT]: '49e132e658e72d89c544075499939030f708da5db5dd39456f8de0e4799baf2b',
-  [WHEEL_KIT]: 'd5b36addbb68f15150c49c1432d8ea7d587efe7767b680cb80bdb0f9e0f96121',
+  [CHARIOT]: '9a0da20b30d1642f5e361f610d599c6de468ab343b629387164ee0414f8f5d03',
+  [WHEEL_KIT]: '6f6c45d7d229da31844b2daac7305cf9ad891720a7584b9eef0238f85b011c69',
 };
 
 const sha256 = (rel: string) =>
@@ -761,20 +774,20 @@ describe('C-8.66B §F — the audited wheel fit, re-measured from the shipping G
     expect(CHARIOT_WHEEL_HUB_Y).toBeCloseTo(0.65, 6);
 
     // Measured from the asset: the fitted wheel's own bounds.
-    expect(mid(chariotLeft, 0)).toBeCloseTo(-CHARIOT_WHEEL_HUB_X, 6);
-    expect(mid(chariotLeft, 1)).toBeCloseTo(CHARIOT_WHEEL_HUB_Y, 6);
-    expect(mid(chariotRight, 0)).toBeCloseTo(CHARIOT_WHEEL_HUB_X, 6);
-    expect(mid(chariotRight, 1)).toBeCloseTo(CHARIOT_WHEEL_HUB_Y, 6);
-    expect(chariotLeft.min[1]).toBeCloseTo(CHARIOT_STOCK_WHEEL_BOTTOM_Y, 6);
+    expect(mid(chariotLeft, 0)).toBeCloseTo(-CHARIOT_WHEEL_HUB_X, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+    expect(mid(chariotLeft, 1)).toBeCloseTo(CHARIOT_WHEEL_HUB_Y, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+    expect(mid(chariotRight, 0)).toBeCloseTo(CHARIOT_WHEEL_HUB_X, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+    expect(mid(chariotRight, 1)).toBeCloseTo(CHARIOT_WHEEL_HUB_Y, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+    expect(chariotLeft.min[1]).toBeCloseTo(CHARIOT_STOCK_WHEEL_BOTTOM_Y, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
 
     // The fitted rim's radius, and its disc plane: thin in X, full size in Y and Z.
     const radius = (chariotLeft.max[1] - chariotLeft.min[1]) / 2;
-    expect(radius).toBeCloseTo(CHARIOT_WHEEL_VARIANTS.standard.radius, 6);
+    expect(radius).toBeCloseTo(CHARIOT_WHEEL_VARIANTS.standard.radius, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
     // Measured from the asset: the fitted wheel's own disc is 0.136 wide in X —
     // thin against its 1.37 diameter, which is what "a disc, not a drum" means.
-    expect(chariotLeft.max[0] - chariotLeft.min[0]).toBeCloseTo(0.136, 6);
+    expect(chariotLeft.max[0] - chariotLeft.min[0]).toBeCloseTo(0.136, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
     expect(chariotLeft.max[0] - chariotLeft.min[0]).toBeLessThan(radius / 4);
-    expect(chariotLeft.max[2] - chariotLeft.min[2]).toBeCloseTo(radius * 2, 6);
+    expect(chariotLeft.max[2] - chariotLeft.min[2]).toBeCloseTo(radius * 2, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
   });
 
   for (const variant of ['standard', 'reinforced'] as const) {
@@ -783,10 +796,10 @@ describe('C-8.66B §F — the audited wheel fit, re-measured from the shipping G
       const kit = measured(WHEEL_KIT, spec.node);
       const radius = (kit.max[1] - kit.min[1]) / 2;
 
-      expect(mid(kit, 0)).toBeCloseTo(spec.kitHubX, 6);
-      expect(mid(kit, 1)).toBeCloseTo(CHARIOT_WHEEL_KIT_HUB_Y, 6);
-      expect(radius).toBeCloseTo(spec.radius, 6);
-      expect(kit.min[1]).toBeCloseTo(spec.kitBottomY, 6);
+      expect(mid(kit, 0)).toBeCloseTo(spec.kitHubX, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+      expect(mid(kit, 1)).toBeCloseTo(CHARIOT_WHEEL_KIT_HUB_Y, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+      expect(radius).toBeCloseTo(spec.radius, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+      expect(kit.min[1]).toBeCloseTo(spec.kitBottomY, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
       // The kit wheel's disc lies in XY (thin in Z) — the 90° yaw is real.
       expect(kit.max[2] - kit.min[2]).toBeLessThan(0.2);
       expect(kit.max[1] - kit.min[1]).toBeGreaterThan(1.3);
@@ -824,21 +837,20 @@ describe('C-8.66B §F — the audited wheel fit, re-measured from the shipping G
             r[2] + placement.position[2],
           ];
         });
-        // The accessor min/max are float32 in the asset, so a corner put through
-        // the shipped rotation carries ~1e-8 of error; 6 decimals is the honest
-        // precision for a re-measurement of the file.
+        // COMPRESSION-1B: accessor bounds are quantized (step ≈2e-5), so
+        // 4 decimals is the honest precision for a re-measurement.
         const bottomY = Math.min(...moved.map((p) => p[1]));
-        expect(bottomY).toBeCloseTo(placement.bottomY, 6);
+        expect(bottomY).toBeCloseTo(placement.bottomY, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
 
         // ...and the transformed hub centre is the chariot's hub.
         const hubCentre = (() => {
           const r = ry([mid(kit, 0), mid(kit, 1), 0], placement.rotationY);
           return [r[0] + placement.position[0], r[1] + placement.position[1], r[2] + placement.position[2]];
         })();
-        expect(hubCentre[0]).toBeCloseTo(placement.hub[0], 6);
-        expect(hubCentre[1]).toBeCloseTo(placement.hub[1], 6);
-        expect(hubCentre[2]).toBeCloseTo(placement.hub[2], 6);
-        expect(hubCentre[1]).toBeCloseTo(CHARIOT_WHEEL_HUB_Y, 6);
+        expect(hubCentre[0]).toBeCloseTo(placement.hub[0], 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+        expect(hubCentre[1]).toBeCloseTo(placement.hub[1], 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+        expect(hubCentre[2]).toBeCloseTo(placement.hub[2], 4) // COMPRESSION-1B quantization drift ≤~1e-5;
+        expect(hubCentre[1]).toBeCloseTo(CHARIOT_WHEEL_HUB_Y, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
       }
     }
   });
@@ -883,7 +895,7 @@ describe('C-8.66B §F — the audited wheel fit, re-measured from the shipping G
     // README's "zero the local position" recipe would leave the wheel at kit X.
     expect(source.kitHubX).not.toBe(0);
     expect(left.position[2]).toBeCloseTo(-source.kitHubX, 9);
-    expect(kit.max[0] - kit.min[0]).toBeCloseTo(source.radius * 2, 6);
+    expect(kit.max[0] - kit.min[0]).toBeCloseTo(source.radius * 2, 4) // COMPRESSION-1B quantization drift ≤~1e-5;
   });
 
   test('the preview clones both assets and gives each side its own object instance', () => {

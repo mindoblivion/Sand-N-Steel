@@ -75,7 +75,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 202280,
       "sourceSha256": "49e132e658e72d89c544075499939030f708da5db5dd39456f8de0e4799baf2b",
-      "outputSha256": null
+      "outputSha256": "9a0da20b30d1642f5e361f610d599c6de468ab343b629387164ee0414f8f5d03",
+      "outputBytes": 54528
     },
     {
       "path": "public/_workspace_chariot_model_RomanChariot_WheelKit.glb",
@@ -85,7 +86,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 304268,
       "sourceSha256": "d5b36addbb68f15150c49c1432d8ea7d587efe7767b680cb80bdb0f9e0f96121",
-      "outputSha256": null
+      "outputSha256": "6f6c45d7d229da31844b2daac7305cf9ad891720a7584b9eef0238f85b011c69",
+      "outputBytes": 60240
     },
     {
       "path": "public/_workspace_motte_normals.glb",
@@ -95,7 +97,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 79772,
       "sourceSha256": "58f2fe1575ec2aafe84e8611968de9f0094451377727c18d3fcd8a2d2325855a",
-      "outputSha256": null
+      "outputSha256": "5ac5e8e0d12ba9dbf267a9ef9279b80f0a83f31912147178d56baea851555002",
+      "outputBytes": 15236
     },
     {
       "path": "public/_workspace_roman_fortress_normals_candidate.glb",
@@ -105,7 +108,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 107160,
       "sourceSha256": "a10575bda614c2e8c36ce442919b1ef61cb11b44f575ee2dd5cc48e1d15a08b5",
-      "outputSha256": null
+      "outputSha256": "9dff2dcde309fa443acdf499dbb23870baa6ea2fe846c3b96e009b3cd2cd531f",
+      "outputBytes": 24496
     },
     {
       "path": "public/models/amazonian.glb",
@@ -241,7 +245,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 172296,
       "sourceSha256": "47933d55192f93dbf72864dd6b367bcdc99ee93d930cf6fca25ce9a741206b3f",
-      "outputSha256": null
+      "outputSha256": "f693788e9b9c1e1bcddbe61c5d3556de361b3280aa95576712bc7f4f4cc12a1c",
+      "outputBytes": 23656
     },
     {
       "path": "public/models/weapons/bronze_spear.glb",
@@ -251,7 +256,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 168892,
       "sourceSha256": "4d86822644f7fcc3a784574de4766cb8ab4edcb9d568822518d4cb22862372c0",
-      "outputSha256": null
+      "outputSha256": "4b0fcb59747130ef53eebb19822dd8e968e2e1a2dad819e70f76adb445aa8531",
+      "outputBytes": 20416
     },
     {
       "path": "public/models/weapons/bronze_sword.glb",
@@ -261,7 +267,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 113996,
       "sourceSha256": "bd0553e290b2a271459b7373406203844cecb3d4306ae59f437c4f22b5e4e7bd",
-      "outputSha256": null
+      "outputSha256": "446809351ebc1e0cda25fdcf2ee087b4cec53b11aa6fdaa0c4432bc1e2cf9f62",
+      "outputBytes": 15512
     },
     {
       "path": "public/models/weapons/dagger.glb",
@@ -271,7 +278,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 426040,
       "sourceSha256": "4d4e62befccbaa23ee4cd0d40791052c498011b9aa359a6bd82023cf3cd15a48",
-      "outputSha256": null
+      "outputSha256": "5d906a6813e23baaeab44a953c6a9e72f1f31f2a41a109c3dd05fffd29d045b9",
+      "outputBytes": 258080
     },
     {
       "path": "public/models/weapons/dirk.glb",
@@ -281,7 +289,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 390576,
       "sourceSha256": "434db4a92e30ce94592c9c6270f0f240b17238f457b7e965088d90dcd415fddd",
-      "outputSha256": null
+      "outputSha256": "7635fe05fc63cfcc472f54baa7714e9b78036a22678ec9ef80dd5f62f9b22985",
+      "outputBytes": 222748
     },
     {
       "path": "public/models/weapons/gladius.glb",
@@ -291,7 +300,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 426296,
       "sourceSha256": "e03a0c3c540fa31fb0decc7f22d0654e98e080e536c7ba6b9f099f0e0d26107b",
-      "outputSha256": null
+      "outputSha256": "05136cafe206d5f6157e7496167f096a1a5c647a25276dd04174d0940cbfaa89",
+      "outputBytes": 256104
     },
     {
       "path": "public/models/weapons/iron_shield.glb",
@@ -301,7 +311,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 172288,
       "sourceSha256": "02ad139b774c66a9bd778013487e290197b9271ce1a97456cdc53a368b5b8574",
-      "outputSha256": null
+      "outputSha256": "7af620cfef34536029368f542472814de1b89ce4571e1d39df4b514065f28fac",
+      "outputBytes": 23652
     },
     {
       "path": "public/models/weapons/iron_spear.glb",
@@ -311,7 +322,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 168884,
       "sourceSha256": "4ef9c0ffec9f61d173b687be920990c86cc36fed6644542800452b0050e1f410",
-      "outputSha256": null
+      "outputSha256": "27f9b1ed63a09e57858fc77c4fd3f3208d642f5b782f9bdd30b44fbe0d4fbcd6",
+      "outputBytes": 20412
     },
     {
       "path": "public/models/weapons/iron_sword.glb",
@@ -321,7 +333,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 129140,
       "sourceSha256": "d251a721fa6c6c3fef82b0cb246818feff2bc4d7551e2cb4b48bba565fa6ccad",
-      "outputSha256": null
+      "outputSha256": "6659fdd25c07e5639e3d07105c3ff481156a8ddc17fbddd104e0077a17cf9666",
+      "outputBytes": 17352
     },
     {
       "path": "public/models/weapons/shamshir.glb",
@@ -331,7 +344,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 407840,
       "sourceSha256": "40c0952beca5821ce2f5350a35cab3b8df7916465768a887302af73cd97f8260",
-      "outputSha256": null
+      "outputSha256": "a1d8275dc6d49602642c7141b6ae9139b70e15eae8a15511b837805b0495d17b",
+      "outputBytes": 238072
     },
     {
       "path": "public/models/weapons/spatha.glb",
@@ -341,7 +355,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 942296,
       "sourceSha256": "39c04453dc35b1c711f65fb5009facfd1f74d5a9d6e722e8b7aba74822d5ff54",
-      "outputSha256": null
+      "outputSha256": "457ad9d9048193e100658bcbe4491eb6231a48c80adb4cd761411ad995d7dc13",
+      "outputBytes": 415124
     },
     {
       "path": "public/models/weapons/steel_shield.glb",
@@ -351,7 +366,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 172292,
       "sourceSha256": "382ff441fa4ac76a7fb99660d395e844bce9fb2b241bb73ca58a32b91b13d3df",
-      "outputSha256": null
+      "outputSha256": "8aa2f8b53040a0f4e06b4c43b672856f1690a928de3e581d659965c7705256fa",
+      "outputBytes": 23656
     },
     {
       "path": "public/models/weapons/steel_spear.glb",
@@ -361,7 +377,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 168892,
       "sourceSha256": "abb7d2bf7fb29e823170e1b241a58a501b1f5d9a79c8224ae4461386e39c810c",
-      "outputSha256": null
+      "outputSha256": "657cd50ff61acf49f8945dc8c3ee49bb17e02b407fe561b736af91582e68c58f",
+      "outputBytes": 20416
     },
     {
       "path": "public/models/weapons/steel_sword.glb",
@@ -371,7 +388,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 123892,
       "sourceSha256": "9a23b881b2a4111a0d5539a8f4feab75d41fe9e19c68382bcdeb3d5a00fda8e8",
-      "outputSha256": null
+      "outputSha256": "82778d296180422d60603e8bcc8d8dab1593657081b72f5dbfdbeca7a2e6db1b",
+      "outputBytes": 16936
     },
     {
       "path": "public/models/weapons/wooden_shield.glb",
@@ -381,7 +399,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 200492,
       "sourceSha256": "a01b2b5ba42957c6b9a92260c22c60e3baf4a4cb92cdf4f8a2abca57f90f5018",
-      "outputSha256": null
+      "outputSha256": "70f567fa8527baaf2b7dd2a4676adfea601ab4a0505c5a4a78626269b2065162",
+      "outputBytes": 27016
     },
     {
       "path": "public/models/weapons/wooden_spear.glb",
@@ -391,7 +410,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 118304,
       "sourceSha256": "b18281dc98bafe0d97b515ed64ac474e1c19147f9b85717fd49b5723debf4209",
-      "outputSha256": null
+      "outputSha256": "c41db3b49ef9076761c20bad12bb77382f3573ec0c62fb313a2e3b1b615e897a",
+      "outputBytes": 14636
     },
     {
       "path": "public/models/weapons/wooden_sword.glb",
@@ -401,7 +421,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 66884,
       "sourceSha256": "5016e5d9eaca046fd3b6f8e790a75b927f54cfa8c952a684b1ce4604a218ed7a",
-      "outputSha256": null
+      "outputSha256": "db2e4aa790b44fbb26994f1d04c835e9fe77f43cc6e009041684375dc98cbe13",
+      "outputBytes": 10096
     },
     {
       "path": "public/signs/arena_medical/arena_medical.glb",
@@ -411,7 +432,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 80548,
       "sourceSha256": "efc5f66a558d485d77ca164cc7558865b71dde7d8783782be56b2848a2bee251",
-      "outputSha256": null
+      "outputSha256": "aa2712b697f5c157463f19af4e0cf6e39579efa173a6a0d912040f72d7498f5e",
+      "outputBytes": 25768
     },
     {
       "path": "public/signs/city_tavern/city_tavern.glb",
@@ -421,7 +443,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 72504,
       "sourceSha256": "e2b5d9b433fe787c922dcd8b2c2879c27a4d9c2db6e5b35da4412b5d3fb2b6ce",
-      "outputSha256": null
+      "outputSha256": "d3638f59208212b891be85271188a1c83a96c3b6b263ceb9a34e2a264a29461e",
+      "outputBytes": 24216
     },
     {
       "path": "public/signs/general_store/general_store.glb",
@@ -431,7 +454,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 77664,
       "sourceSha256": "e10fd7595959c61db4f807495a254929a0ad3c0fbf8719f459a9fed00397fa82",
-      "outputSha256": null
+      "outputSha256": "18175d8d11b6cbf2a8d6183f70f3899bb4cd67b5af862249f8628c5bd049ff34",
+      "outputBytes": 25160
     },
     {
       "path": "public/signs/gladiator_academy/gladiator_academy.glb",
@@ -441,7 +465,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 76992,
       "sourceSha256": "2d513431d9739e11529498e6efad2bda7759b620e97f8c1913bfd88806a35415",
-      "outputSha256": null
+      "outputSha256": "10da83664f216788fb2dd1c2723bcfe55e62bb335606159234a02364103d7987",
+      "outputBytes": 25076
     },
     {
       "path": "public/signs/gladiator_barracks/gladiator_barracks.glb",
@@ -451,7 +476,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 81008,
       "sourceSha256": "4197ae1a8618896153ab67b5dbaa419cb35ecf98757224e2047ab82ecccfc5bd",
-      "outputSha256": null
+      "outputSha256": "8215e3c442971eaf1d04f0deca00af9640922f2076a0309738a9c973533739fb",
+      "outputBytes": 25808
     },
     {
       "path": "public/signs/grand_colosseum/grand_colosseum.glb",
@@ -461,7 +487,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 89892,
       "sourceSha256": "a7ff2841ad88986c8c1feb7189a7e4de073169fa3592e972715df2f6341ec3f6",
-      "outputSha256": null
+      "outputSha256": "c913ece942c09e6246db44b02227d61909c104f1c3532c9497deb4b2a0aabfe8",
+      "outputBytes": 27492
     },
     {
       "path": "public/signs/records_library/records_library.glb",
@@ -471,7 +498,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 80940,
       "sourceSha256": "1cde2a988be2f85cb2b4a4328672e96b7eec5cd7fd0558098c75c30c348c693b",
-      "outputSha256": null
+      "outputSha256": "2bac755edca6987a925219328496704e65f2adf28dc529570af7b480af037854",
+      "outputBytes": 25796
     },
     {
       "path": "public/signs/smithing_forge/smithing_forge.glb",
@@ -481,7 +509,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 71548,
       "sourceSha256": "191dcbb7d3924fd66f8901209fe35678ba6e48129e89382d123f3d75a63dec99",
-      "outputSha256": null
+      "outputSha256": "0a6983c86d2390d35ac68abcf2afa83547386c36bdda5650042086755ae9893b",
+      "outputBytes": 23980
     },
     {
       "path": "public/signs/training_hall/training_hall.glb",
@@ -491,7 +520,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 82988,
       "sourceSha256": "a3b485464cd3299500aa37a253308b5e14d9f731b7754bd539ac6922681d04db",
-      "outputSha256": null
+      "outputSha256": "d69bb54e57bcd143fa78eaf9cc5e1eb3d21025437a99b699cfca2dd10ffbd3a8",
+      "outputBytes": 26288
     },
     {
       "path": "public/signs/veteran_hall/veteran_hall.glb",
@@ -501,7 +531,8 @@
       "meshoptLevel": "high",
       "sourceBytes": 96828,
       "sourceSha256": "ee5e8f72528a93cd0e9e1534e4fadac12a597cb265d0e832116360c206d5a8e1",
-      "outputSha256": null
+      "outputSha256": "93258048d1bb64d5805eb1e0a387db2fee1508e931a2a2bade810512918517da",
+      "outputBytes": 28892
     }
   ]
 }

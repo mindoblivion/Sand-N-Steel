@@ -127,18 +127,44 @@ const MotteModel: React.FC = () => {
         // traversable slope and every gameplay number stay exactly as they were
         // (see utils/motteSurface.ts).
         if (name === 'Motte_Grass') {
-          // POSITION is interleaved with NORMAL in one 24-byte-strided buffer
-          // view, so its array is shared with the normals and must not be edited
-          // in place.  Read through the accessor API into a buffer this
-          // component owns — correct for an interleaved attribute and a plain
-          // one alike — then sink the flange.
+          // Read through the accessor API into a buffer this component owns,
+          // then sink the flange.  COMPRESSION-1B: POSITION is now
+          // normalized-int16 quantized (KHR_mesh_quantization) and the node
+          // carries the scale/translation compensation, so getX() returns
+          // raw integers, not model coordinates — dequantize back to the
+          // authored model space buryMotteFlange expects
+          // (authored = scale·q + R⁻¹·translation), then drop the
+          // compensation from the node so the authored positions render
+          // under the node's original Z-up→Y-up rotation alone.
           const position = mesh.geometry.getAttribute('position');
           if (position) {
             const positions = new Float32Array(position.count * 3);
-            for (let i = 0; i < position.count; i++) {
-              positions[i * 3] = position.getX(i);
-              positions[i * 3 + 1] = position.getY(i);
-              positions[i * 3 + 2] = position.getZ(i);
+            if (position.normalized) {
+              const denom =
+                position.array instanceof Int16Array
+                  ? 32767
+                  : position.array instanceof Int8Array
+                    ? 127
+                    : position.array instanceof Uint16Array
+                      ? 65535
+                      : 255;
+              const s = mesh.scale.x;
+              const offset = mesh.position
+                .clone()
+                .applyQuaternion(mesh.quaternion.clone().invert());
+              for (let i = 0; i < position.count; i++) {
+                positions[i * 3] = (Math.max(position.getX(i) / denom, -1)) * s + offset.x;
+                positions[i * 3 + 1] = (Math.max(position.getY(i) / denom, -1)) * s + offset.y;
+                positions[i * 3 + 2] = (Math.max(position.getZ(i) / denom, -1)) * s + offset.z;
+              }
+              mesh.scale.set(1, 1, 1);
+              mesh.position.set(0, 0, 0);
+            } else {
+              for (let i = 0; i < position.count; i++) {
+                positions[i * 3] = position.getX(i);
+                positions[i * 3 + 1] = position.getY(i);
+                positions[i * 3 + 2] = position.getZ(i);
+              }
             }
             buryMotteFlange(positions);
             mesh.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));

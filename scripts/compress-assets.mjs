@@ -476,13 +476,22 @@ function errorMetrics(srcDoc, candDoc) {
       return c.map((v) => v / n);
     };
     const srcC = centroid(srcDoc, srcMesh);
-    let bestIdx = 0;
-    let bestDist = Infinity;
-    bucket.forEach((mesh, idx) => {
-      const c = centroid(candDoc, mesh);
-      const d = Math.hypot(c[0] - srcC[0], c[1] - srcC[1], c[2] - srcC[2]);
-      if (d < bestDist) { bestDist = d; bestIdx = idx; }
-    });
+    // Mesh names survive the encode; prefer an exact name match within the
+    // signature bucket. Signature+centroid alone mispairs distinct meshes
+    // that share both (WheelKit wood/iron pairs: same vertex count, same
+    // centre, different geometry).
+    let bestIdx = srcMesh.getName()
+      ? bucket.findIndex((mesh) => mesh.getName() === srcMesh.getName())
+      : -1;
+    if (bestIdx < 0) {
+      bestIdx = 0;
+      let bestDist = Infinity;
+      bucket.forEach((mesh, idx) => {
+        const c = centroid(candDoc, mesh);
+        const d = Math.hypot(c[0] - srcC[0], c[1] - srcC[1], c[2] - srcC[2]);
+        if (d < bestDist) { bestDist = d; bestIdx = idx; }
+      });
+    }
     const candMesh = bucket.splice(bestIdx, 1)[0];
     srcMesh.listPrimitives().forEach((srcPrim, pi) => {
       const candPrim = candMesh.listPrimitives()[pi];
@@ -548,10 +557,16 @@ function errorMetrics(srcDoc, candDoc) {
         const z = srcWorld[i * 3 + 2];
         let best = Infinity;
         const near = [];
+        // Integer cell coords + offsets: key(x + dx*cell) float-rounds
+        // across cell boundaries (x≈0-ε, dx=1 → cell 1, skipping cell 0),
+        // which hid the true nearest vertex for near-zero coordinates.
+        const cx = Math.floor(x / cell);
+        const cy = Math.floor(y / cell);
+        const cz = Math.floor(z / cell);
         for (let dx = -1; dx <= 1; dx++) {
           for (let dy = -1; dy <= 1; dy++) {
             for (let dz = -1; dz <= 1; dz++) {
-              const arr = grid.get(key(x + dx * cell, y + dy * cell, z + dz * cell));
+              const arr = grid.get(`${cx + dx},${cy + dy},${cz + dz}`);
               if (!arr) continue;
               for (const j of arr) {
                 const d = Math.hypot(
