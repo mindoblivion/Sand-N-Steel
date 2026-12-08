@@ -71,6 +71,7 @@ const code = (source: string): string =>
 const indexHtml = load('../../index.html');
 const manifest = JSON.parse(load('../../public/manifest.webmanifest'));
 const appSrc = load('../App.tsx');
+const bootstrapSrc = load('../TitleBootstrap.tsx');
 const titleSrc = load('../components/hub/TitleScreen.tsx');
 const mainSrc = load('../main.tsx');
 const bootShellSrc = load('./bootShell.ts');
@@ -246,14 +247,15 @@ describe('C. The startup assets', () => {
 // ══════════════════════════════════════════════════════════════════════════
 
 describe('D. The sequence', () => {
-  test('the title warms stage 1 at mount and the tap warms stage 2', () => {
-    // The beats, in the two files that own them: App mounts the title, TitleScreen
-    // takes the tap.
-    expect(appSrc).toContain("import { preloadTitleStage } from './utils/preloadAssets'");
-    expect(appSrc).toContain('preloadTitleStage();');
+  test('the title warms stage 1 only on Continue/Play', () => {
+    // The lightweight bootstrap owns the explicit title action; neither App nor
+    // TitleScreen performs an eager preload while the title is merely visible.
+    expect(appSrc).not.toContain('preloadTitleStage();');
     expect(appSrc).not.toContain('preloadTapStage');
-    expect(titleSrc).toContain("import { preloadTapStage } from '../../utils/preloadAssets'");
-    expect(titleSrc).toContain('preloadTapStage();');
+    expect(titleSrc).not.toContain('preloadTapStage');
+    expect(bootstrapSrc).toContain('if (!action) preloadTitleStage();');
+    expect(bootstrapSrc).toContain("onContinueAdventure={() => launchRuntime('city_3d')}");
+    expect(bootstrapSrc).toContain("onNewCharacter={() => launchRuntime('create_character')}");
   });
 
   test('every wait destination has its own copy, and App mounts one per tier', () => {

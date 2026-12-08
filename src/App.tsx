@@ -227,7 +227,6 @@ import {
 } from './utils/firstSixtySeconds';
 import { sounds } from './audio/soundEffects';
 import { music } from './audio/musicEngine';
-import { preloadTitleStage } from './utils/preloadAssets';
 
 type GameScreen = 'title' | 'create_character' | 'city_3d' | 'hub_2d' | 'duel' | 'race';
 
@@ -255,8 +254,15 @@ const DayBanner = React.lazy(() => import('./components/ui/DayBanner').then((mod
 
 const GladiatorSchoolHub = React.lazy(() => import('./components/hub/GladiatorSchoolHub').then((module) => ({ default: module.GladiatorSchoolHub })));
 
-export function App() {
-  const [currentScreen, setCurrentScreen] = useState<GameScreen>('title');
+export interface AppProps {
+  initialProfile?: PlayerProfile | null;
+  currentScreen?: GameScreen;
+  initialTitleAction?: 'settings' | 'drive' | 'google' | 'facebook' | 'apple' | 'microsoft' | 'email';
+  initialSaveQuarantineNotice?: boolean;
+}
+
+export function App({ initialProfile = null, currentScreen: initialScreen = 'title', initialTitleAction, initialSaveQuarantineNotice = false }: AppProps) {
+  const [currentScreen, setCurrentScreen] = useState<GameScreen>(initialScreen);
   // Keep the supplied artwork over the title-to-creator transition until the preview GLB is ready.
   const [characterCreationTransitioning, setCharacterCreationTransitioning] = useState(false);
   const [tavernOpen, setTavernOpen] = useState(false);
@@ -271,7 +277,7 @@ export function App() {
     const [academyTalk, setAcademyTalk] = useState(false);
   const [tavernServices, setTavernServices] = useState<(() => void) | null>(null);
   const [bountyHallServices, setBountyHallServices] = useState<(() => void) | null>(null);
-  const [profile, setProfile] = useState<PlayerProfile | null>(null);
+  const [profile, setProfile] = useState<PlayerProfile | null>(initialProfile);
   const [authError, setAuthError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);  
   const saveProfile = (next: PlayerProfile): boolean => {
@@ -488,7 +494,7 @@ export function App() {
    * language; nothing is repaired, rewritten or deleted, and the game starts on the
    * same path it takes with no save at all.
    */
-  const [saveQuarantineNotice, setSaveQuarantineNotice] = useState(false);
+  const [saveQuarantineNotice, setSaveQuarantineNotice] = useState(initialSaveQuarantineNotice);
 
   /**
    * Who is signed in.  The panel needs one thing from auth: whether there IS an
@@ -531,19 +537,16 @@ export function App() {
     };
   }, [settingsOpen]);
 
-  // Load saved profile on boot
+  // Runtime boot: title save discovery is owned by TitleBootstrap. A handed-off
+  // profile must never be replaced by a second storage read or forced back to title.
   useEffect(() => {
-    try { music.init(sounds.getAudioContext()); } catch (e) {}
-
+    try { music.init(sounds.getAudioContext()); } catch { /* audio is best effort */ }
+    if (initialProfile !== null || initialScreen !== 'title') return;
     const saved = loadSavedProfile();
     if (saved) setProfile(saved);
-    // Save-safety — an unreadable stored save was kept verbatim under the quarantine
-    // key instead of being lost; the title states it once.
     if (wasStoredSaveQuarantined()) setSaveQuarantineNotice(true);
-    // START-1 — preload stage 1. This effect runs at title mount, which is the beat
-    // the startup sequence warms the first tier on; stage 2 fires on the tap.
-    preloadTitleStage();
   }, []);
+
 
   // C-8.70B §SET-1 — the sound settings, applied to the engines on boot and on
   // every change: "All sound" reaches the effect engine AND the music, and the
@@ -948,6 +951,20 @@ export function App() {
       beginCharacterCreation();
     }
   };
+
+  // Bootstrap account/settings entry points hand off here after loading the runtime.
+  useEffect(() => {
+    if (!initialTitleAction) return;
+    if (initialTitleAction === 'settings') handleOpenSettings();
+    else if (initialTitleAction === 'drive') setShowDriveSync(true);
+    else if (initialTitleAction === 'google') void handleGoogleSignIn();
+    else if (initialTitleAction === 'facebook') void handleFacebookSignIn();
+    else if (initialTitleAction === 'apple') void handleAppleSignIn();
+    else if (initialTitleAction === 'microsoft') void handleMicrosoftSignIn();
+    else handleEmailSignIn();
+    // This prop is a one-shot handoff from the title bootstrap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleCharacterCreated = (newProfile: PlayerProfile) => {
     setTimeout(() => {

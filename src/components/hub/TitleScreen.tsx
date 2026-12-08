@@ -2,7 +2,6 @@ import React, { useRef, useEffect, useState } from 'react';
 import { PlayerProfile } from '../../types/game';
 import { sounds } from '../../audio/soundEffects';
 import { armTitleAudioUnlock } from '../../audio/titleAudio';
-import { preloadTapStage } from '../../utils/preloadAssets';
 import { useTitlePhaseBackdrop } from '../../hooks/useTitlePhaseBackdrop';
 import { TITLE_BACKDROP_CLASS } from '../../utils/startupAssets';
 
@@ -121,7 +120,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   /**
    * The ONE primary action. A returning gladiator continues; a fresh one starts
    * creation. Unchanged from the tap-to-start behaviour it replaces, except that the
-   * preload it triggers is now stage 2 (stage 1 ran when the title mounted).
+   * preload is owned by the title bootstrap's explicit Continue/Play action.
    */
   const handlePrimaryAction = async () => {
     if (startedRef.current) return;
@@ -137,8 +136,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     }
 
     sounds.playClick();
-    preloadTapStage();
-
     if (savedProfile) onContinueAdventure();
     else onNewCharacter();
 

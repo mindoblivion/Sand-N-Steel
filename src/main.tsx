@@ -1,6 +1,5 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
 import './index.css';
 import { dismissBootShell } from './utils/bootShell';
 import { resolvePublicPage } from './components/legal/publicPages';
@@ -229,11 +228,16 @@ if (useAnimationInventoryHarness) {
     );
   });
 } else {
-  mountRoot(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
-  );
+  // The title bootstrap is intentionally the only normal-entry import. It discovers
+  // the local save and loads the gameplay runtime only after Continue/Play (or an
+  // explicit title account/settings action).
+  void import('./TitleBootstrap').then(({ default: TitleBootstrap }) => {
+    mountRoot(
+      <React.StrictMode>
+        <TitleBootstrap />
+      </React.StrictMode>,
+    );
+  });
 }
 
 // Offline support (store-quality requirement). The service worker caches the app

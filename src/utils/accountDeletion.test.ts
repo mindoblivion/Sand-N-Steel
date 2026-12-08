@@ -453,11 +453,12 @@ describe('E. The public surfaces', () => {
     // Dynamic only — a static import would ship both pages in the game's chunk.
     expect(main).not.toContain("import { DeleteAccountPage }");
     expect(main).not.toContain("import { PrivacyPolicyPage }");
-    // The public branch is the LAST one before the game itself.
+    // The public branch is the LAST one before the lightweight title bootstrap.
     const branchAt = main.indexOf('} else if (publicPage) {');
-    const appAt = main.indexOf('<App />');
+    const bootstrapAt = main.indexOf("void import('./TitleBootstrap')");
     expect(branchAt).toBeGreaterThan(-1);
-    expect(branchAt).toBeLessThan(appAt);
+    expect(bootstrapAt).toBeGreaterThan(branchAt);
+    expect(main).toContain('<TitleBootstrap />');
   });
 
   test('the settings panel offers the right row, in menu contexts only', () => {
