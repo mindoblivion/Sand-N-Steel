@@ -32,7 +32,7 @@ const largeChunkCompositionReport: import('vite').Plugin = {
   apply: 'build',
   generateBundle(_options, bundle) {
     for (const item of Object.values(bundle)) {
-      if (item.type !== 'chunk' || item.code.length < 500 * 1024) continue;
+      if (item.type !== 'chunk' || item.code.length < 450 * 1024) continue;
       const largestModules = Object.entries(item.modules)
         .map(([id, module]) => ({
           module: id.replace(`${process.cwd()}/`, ''),
@@ -53,7 +53,7 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
-      dedupe: ['react', 'react-dom'],
+      dedupe: ['react', 'react-dom', 'three'],
     },
     optimizeDeps: {
       include: [
