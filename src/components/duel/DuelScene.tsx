@@ -1106,6 +1106,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
 
   const isMatchOver = useRef(false);
   // If a knockout resolves while the confirmation is open, the result takes precedence.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: player.health/opp.health are deliberate triggers: re-check match-over on every health change.
   useEffect(() => {
     if (isMatchOver.current) setWithdrawConfirmOpen(false);
   }, [player.health, opp.health]);
@@ -1443,7 +1444,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
       }
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [crowdDecayTier, crowdDecayMultiplier]);
 
   // Update maxCombo from the actual player combo count (C-9).
   // Uses Math.max so maxCombo only ever increases, never decreases when
@@ -1493,6 +1494,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
   // card at a time: while one is up, the evaluator is not consulted, so several
   // coinciding triggers show the lowest-numbered beat first and the rest follow
   // in later evaluations.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resolvedActionCount/activeBeat are deliberate re-evaluation triggers (after every resolved action, and when a beat clears).
   useEffect(() => {
     if (activeBeatRef.current || isMatchOver.current) return;
 
@@ -1546,6 +1548,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
     opp.stats.healthMax,
     opp.telegraphText,
     crowdHype,
+    playerWeightProfile.staminaCostMultiplier,
     resolvedActionCount,
     activeBeat,
   ]);
@@ -3216,6 +3219,13 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
       commitPanoply,
       brothersCfg,
       commitBrothers,
+      beastCfg,
+      commitBeast,
+      commitLongMemory,
+      opponent,
+      opponentMods,
+      playerMods,
+      boutMode,
     ]
   );
 
@@ -3765,6 +3775,8 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
     longMemoryBase,
     boutProfile,
     boutMode,
+    opponent,
+    opponentMods,
   ]);
 
   // COMBAT-1 — THE PLAYER'S FORCED RECOVERY TURN. When the player's turn
@@ -3822,6 +3834,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
     addLog,
     spawnDamageText,
     commitLongMemory,
+    opp.position,
   ]);
 
   // Check victory / defeat conditions
@@ -4016,6 +4029,9 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
     longMemoryBase,
     modeReward,
     boutMode,
+    opponent,
+    opp.stats.healthMax,
+    player.stats.healthMax,
     fateBonuses,
   ]);
 
@@ -4112,8 +4128,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
     opp.health,
     opp.stats.healthMax,
     opponent.bossMechanic,
-    opponent.isBoss,
-    opponent.phase2WeaponType,
+    opponent,
     opp.name,
     opp.telegraphText,
     opponentMods,
@@ -4153,8 +4168,9 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
     opp.health,
     opp.stats.healthMax,
     opponent.bossMechanic,
-    opponent.isBoss,
+    opponent,
     opp.name,
+    opp.position,
     addLog,
     spawnDamageText,
   ]);
