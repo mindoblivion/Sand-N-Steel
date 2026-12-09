@@ -764,12 +764,14 @@ describe('C-8.68C §F — scope: numbers only, dev only, nothing moved', () => {
   test('the phase added no racing model or horse asset to public/', () => {
     // The inventory includes the independently uploaded civilian NPC model.
     // COMBAT-4 added aurelius_champion.glb; PHASE1-SCAEVOLA added scaevola_twice_slain.glb.
+    // KAYKIT-2/3 added kaykit_donor.glb (CC0 animation donor, no racing/horse asset).
     expect(readdirSync(repo('public/models')).sort()).toEqual([
       'amazonian.glb',
       'arena_roman.glb',
       'aurelius_champion.glb',
       'civilian.glb',
       'dimachaerus.glb',
+      'kaykit_donor.glb',
       'lion.glb',
       'minotaur.glb',
       'netfighter.glb',

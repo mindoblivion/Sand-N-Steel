@@ -6,6 +6,12 @@ licenses only (CC0, CC BY, MIT, Apache-2.0, BSD, OFL, public domain). Never
 CC BY-NC/ND, personal-use-only, or GPL code in the shipped game. Build-time-only
 tools are recorded separately and must never appear in `dist/` or the AAB.
 
+## KAYKIT-1 (Dec 8 2026)
+
+| Piece | Source | License | Attribution / NOTICE | Where used |
+|---|---|---|---|---|
+| KayKit Character Animations 1.1 (16 selected clips) | kaylousberg.itch.io/kaykit-character-animations (free tier, $0) | CC0 | Credit optional, not required ("Kay Lousberg, www.kaylousberg.com") | Runtime animation donor: `public/models/kaykit_donor.glb` (skeleton + clips, no mesh, meshopt, 101,584 bytes), retargeted via `src/utils/kaykitDonor.ts`, wired into combat via `src/utils/kaykitCombat.ts` (Phase 2 weapon/action table + Phase 3 per-opponent signatures; shipped clips remain fallback). |
+
 ## COMPRESSION-1 (Dec 6, 2026)
 
 | Piece | Source | License | Attribution / NOTICE | Where used |

@@ -87,7 +87,7 @@ describe('COMPRESSION-1A-1 — manifest fence', () => {
     for (const entry of manifest.assets) {
       expect(entry.meshoptLevel, entry.path).toBe('high');
       expect(entry.sourceSha256, entry.path).toMatch(/^[0-9a-f]{64}$/);
-      expect(['1a', '1b'], entry.path).toContain(entry.slice);
+      expect(['1a', '1b', 'kaykit-1'], entry.path).toContain(entry.slice);
     }
     expect(manifest.assets.filter((a) => a.slice === '1a')).toHaveLength(10);
   });

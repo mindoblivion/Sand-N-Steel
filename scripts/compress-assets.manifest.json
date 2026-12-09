@@ -3,7 +3,7 @@
     "COMPRESSION-1 asset manifest. One-way pipeline: re-encoding compressed output double-quantizes.",
     "Future re-encodes start from the pre-slice originals in git history (sourceSha256 identifies them).",
     "outputSha256 is recorded by compress-assets.mjs --write; a file matching it is already compressed (verify-only).",
-    "A file matching neither hash stops the pipeline (asset moved under us — re-run recon numbers first)."
+    "A file matching neither hash stops the pipeline (asset moved under us \u2014 re-run recon numbers first)."
   ],
   "clipKeepSets": {
     "fighter": [
@@ -533,6 +533,14 @@
       "sourceSha256": "ee5e8f72528a93cd0e9e1534e4fadac12a597cb265d0e832116360c206d5a8e1",
       "outputSha256": "93258048d1bb64d5805eb1e0a387db2fee1508e931a2a2bade810512918517da",
       "outputBytes": 28892
+    },
+    {
+      "path": "public/models/kaykit_donor.glb",
+      "class": "animation-donor",
+      "slice": "kaykit-1",
+      "meshoptLevel": "high",
+      "sourceSha256": "71d103fd4d0f24558b3754bbf49028ba7ea2073ecbf4d3dc8cfb0b0f631e500b",
+      "outputSha256": "71d103fd4d0f24558b3754bbf49028ba7ea2073ecbf4d3dc8cfb0b0f631e500b"
     }
   ]
 }

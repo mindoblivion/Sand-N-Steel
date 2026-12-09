@@ -12,6 +12,8 @@ import { TELEGRAPH_GLOW_COLOR, telegraphGlowIntensity } from '../../utils/bossPr
 import { getGladiatorBodyRigProfile } from '../../utils/gladiatorBodyRig';
 import { getBodyDamageProfile } from '../../utils/injuryAppearance';
 import { getWeaponFeel } from '../../utils/duelWeaponFeel';
+import { buildKayKitClips } from '../../utils/kaykitDonor';
+import { kayKitCueMs, resolveKayKitClip, type KayKitCue } from '../../utils/kaykitCombat';
 // D-3 — the feet-tell type only: the cue itself is a static stance on this
 // component's own root group, so the 3D layer needs no rule from the mechanic.
 import type { FeetTell } from '../../utils/falseTelegraph';
@@ -827,8 +829,53 @@ const RomanWarriorGLB: React.FC<{
 
   // `mixer` is the AnimationMixer drei updates each frame; its own `timeScale`
   // is how the hit-stop holds the animation clock (see the frame loop below).
-  const { actions, names, mixer } = useAnimations(gltf.animations, groupRef);
+  // KAYKIT-2/3 — the shared donor (skeleton + 16 CC0 clips, bodies stay
+  // ours) retargeted onto this body once; merged ahead of the shipped
+  // clips. Empty on any failure, in which case every slot below falls
+  // back to the shipped picker — the fallback is structural.
+  const donorGltf = useGameGLTF('/models/kaykit_donor.glb');
+  const mergedClips = useMemo(
+    () => [
+      ...buildKayKitClips(clonedScene, donorGltf.scene, donorGltf.animations),
+      ...gltf.animations,
+    ],
+    [clonedScene, donorGltf, gltf.animations],
+  );
+  const { actions, names, mixer } = useAnimations(mergedClips, groupRef);
   const activeAction = overrideAction || fighter.action;
+
+  // KAYKIT-2/3 transient cues, detected from fighter-state transitions so
+  // DuelScene's dispatch is untouched: the net leaving the hand (Throw),
+  // Scaevola's phase flipping on the rise (Resurrect), and the Riposte
+  // flag being spent by an attack (Block_Attack, visual only).
+  const [kayKitCue, setKayKitCue] = useState<KayKitCue | null>(null);
+  const prevCueStateRef = useRef({
+    netAvailable: fighter.netAvailable,
+    isPhase2: fighter.isPhase2,
+    riposteReady: fighter.riposteReady,
+  });
+  useEffect(() => {
+    const prev = prevCueStateRef.current;
+    let cue: KayKitCue | null = null;
+    if (prev.netAvailable === true && fighter.netAvailable === false) cue = 'net_throw';
+    else if (!prev.isPhase2 && fighter.isPhase2 && fighter.name.startsWith('Scaevola')) cue = 'resurrect';
+    else if (
+      prev.riposteReady === true &&
+      !fighter.riposteReady &&
+      (activeAction === 'attack_light' || activeAction === 'attack_heavy')
+    ) cue = 'counter';
+    prevCueStateRef.current = {
+      netAvailable: fighter.netAvailable,
+      isPhase2: fighter.isPhase2,
+      riposteReady: fighter.riposteReady,
+    };
+    if (cue) setKayKitCue(cue);
+  }, [fighter.netAvailable, fighter.isPhase2, fighter.riposteReady, fighter.name, activeAction]);
+  useEffect(() => {
+    if (!kayKitCue) return;
+    const timer = setTimeout(() => setKayKitCue(null), kayKitCueMs(kayKitCue));
+    return () => clearTimeout(timer);
+  }, [kayKitCue]);
   // PHASE1-WEAPONFEEL — the fighter's live weapon type, so an Ignis phase
   // switch that swaps loadout.weapon mid-duel changes the next attack clip
   // too. Attacks resolve through the weapon's own clip; everything else
@@ -838,8 +885,29 @@ const RomanWarriorGLB: React.FC<{
   // Selection is driven by the clip-name list (see resolveActionClip), which is
   // ready on the first render; the effect below resolves the real action.
   const targetClip = useMemo(
-    () => resolveWeaponActionClip(activeAction, names, fighterWeaponType),
-    [activeAction, names, fighterWeaponType],
+    () =>
+      resolveKayKitClip(
+        {
+          action: activeAction,
+          weaponType: fighterWeaponType,
+          fighterName: fighter.name,
+          isPlayer: fighter.isPlayer,
+          isBlocking: fighter.isBlocking,
+          staggered: (fighter.staggeredTurns ?? 0) > 0,
+          cue: kayKitCue,
+        },
+        names,
+      ) ?? resolveWeaponActionClip(activeAction, names, fighterWeaponType),
+    [
+      activeAction,
+      names,
+      fighterWeaponType,
+      fighter.name,
+      fighter.isPlayer,
+      fighter.isBlocking,
+      fighter.staggeredTurns,
+      kayKitCue,
+    ],
   );
 
   useEffect(() => {
@@ -857,6 +925,7 @@ const RomanWarriorGLB: React.FC<{
       nextAction.setLoop(THREE.LoopOnce, 1);
       nextAction.clampWhenFinished = true;
     } else if (
+      kayKitCue !== null ||
       activeAction === 'hit' ||
       activeAction === 'attack_light' ||
       activeAction === 'attack_heavy' ||
@@ -868,7 +937,7 @@ const RomanWarriorGLB: React.FC<{
     }
     nextAction.fadeIn(0.14).play();
     currentActionName.current = targetClip;
-  }, [targetClip, actions, activeAction]);
+  }, [targetClip, actions, activeAction, kayKitCue]);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
