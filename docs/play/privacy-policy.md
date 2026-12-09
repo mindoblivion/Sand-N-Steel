@@ -5,14 +5,15 @@
 > mirrors the in-app policy (`src/data/privacyPolicy.ts`, served at
 > `/privacy`); if the code changes what is collected, update both.
 >
-> **WALTER-ONLY — three bracketed values below must be supplied/confirmed by
-> Walter before publishing. They are facts only he holds; not invented here.
-> (An Oct 29 draft proposed values; origin/main still carries the brackets,
-> so they are treated as unconfirmed.)**
+> **UNCONFIRMED VALUES — developer name, contact email and date below are
+> aligned to the values already filled in the in-app policy
+> (`src/data/privacyPolicy.ts`) so the two texts match. Walter has NOT yet
+> confirmed these values for publication; confirm with him before hosting
+> or entering the URL in Play Console. Do not treat alignment as approval.**
 
-**Developer:** [DEVELOPER NAME — set before publishing]
-**Contact:** [CONTACT EMAIL — set before publishing]
-**Last updated:** [DATE — set before publishing]
+**Developer:** Phatass
+**Contact:** phatass731@gmail.com
+**Last updated:** December 8, 2026
 
 Sand & Steel is a single-player gladiator game. This page says, in plain
 words, what the game collects, what it never collects, where your saves live
@@ -32,8 +33,11 @@ never see your password: it goes to Firebase, not to us.
 Sign-in is optional. You can play the full game without an account; nothing is
 presented before you decide to make one.
 
-Nothing else is collected. The game holds no name, no address, no phone
-number, no payment details, no contacts, no photos and no location.
+Beyond that sign-in identity (which can include the display name and
+profile photo your provider shows), nothing else is collected: no
+address, no phone number, no payment details, no contacts and no
+location. Firebase also sees your IP address and browser/device
+user-agent when you sign in, which Google uses to keep accounts secure.
 
 ## What we never do
 
@@ -51,8 +55,9 @@ in the browser's local storage. They are not uploaded anywhere by themselves.
 
 A cloud backup is created only when you tap the backup button, and it is
 written to your own Google Drive, under your Google account, at your
-direction. It is your file: we keep no copy of it, and we cannot read it
-unless you ask us to help with a problem.
+direction. It is your file: we keep no copy of it. The game asks Google
+only for access to files it created itself, so it cannot see the rest of
+your Drive; it reads the backup only when you tap restore.
 
 ## How long we keep it
 
@@ -70,7 +75,7 @@ You can delete your account at any time, yourself, in the game: open Settings
 choose "Delete account". You sign in again to confirm it is you, and then you
 confirm what is removed.
 
-To ask us to delete your data for you, write to [CONTACT EMAIL — set before publishing].
+To ask us to delete your data for you, write to phatass731@gmail.com.
 
 ## Children
 
@@ -84,4 +89,4 @@ If this policy changes, the date at the top of this page changes with it. If a
 change affects what is collected, it will be said here in plain words rather
 than buried in a revision.
 
-Questions, or a request about your data: write to [CONTACT EMAIL — set before publishing].
+Questions, or a request about your data: write to phatass731@gmail.com.
