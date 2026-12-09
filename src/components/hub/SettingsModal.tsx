@@ -563,6 +563,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onLabel="On"
                   offLabel="Muted"
                 />
+                <ToggleRow
+                  label="Keeper voices"
+                  description="Shopkeepers speak their greeting aloud."
+                  icon={<Volume2 className="w-5 h-5" />}
+                  checked={settings.keeperVoice}
+                  onChange={(on) => set({ keeperVoice: on })}
+                  onLabel="On"
+                  offLabel="Off"
+                />
                 <SliderRow
                   label="Music"
                   description="The level of the music behind everything else."

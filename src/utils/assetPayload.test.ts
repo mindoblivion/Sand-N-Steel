@@ -17,6 +17,13 @@
  * oxipng/sharp-optimized, static-tail GLBs re-optimized (29 files).
  * Measured at landing: public 35,450,342 / GLBs 17,828,784 /
  * models 16,662,280.
+ * CC0-SURFACES-2 + KEEPER-VOICE (Dec 9 2026, Walter-approved wiring,
+ * combined placement) deliberately raise the public pin to 38,500,000:
+ * 10 WebP surfaces add 411,776 bytes (cc0-wire alone: pin 36,000,000,
+ * measured 35,862,118) and the Piper keeper voice pack adds 2,505,565
+ * bytes (60 OGG, public/audio/voice; voice-wire alone: pin 38,100,000).
+ * Combined measured shipping public 38,367,683
+ * (= 35,450,342 + 411,776 + 2,505,565). GLB/models pins do not move.
  *
  * Run with: bun test src/utils/assetPayload.test.ts
  */
@@ -78,7 +85,7 @@ describe('COMPRESSION-1B shipping payload pins', () => {
   });
 
   test('shipping public/ stays within the 1B pin', () => {
-    expect(payload.publicBytes).toBeLessThanOrEqual(35_600_000);
+    expect(payload.publicBytes).toBeLessThanOrEqual(38_500_000);
   });
 
   test('public/models/ stays within the 1B pin', () => {

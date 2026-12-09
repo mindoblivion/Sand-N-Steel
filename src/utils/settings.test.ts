@@ -106,6 +106,8 @@ describe('A. resolveSettings — pure and total', () => {
       cameraShake: 'reduced',
       enhancedColor: false,
       textScale: 'standard',
+      // KEEPER-VOICE (Dec 9 2026) — keeper lines speak by default; toggle in Settings.
+      keeperVoice: true,
     });
     expect(MUSIC_VOLUME_DEFAULT).toBe(0.8);
   });

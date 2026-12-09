@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { getKeeper } from '../../data/keepers';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
+import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free bathhouse math (mirrors ForgeInterior / BountyHallInterior — */
@@ -240,6 +241,9 @@ function Pool({
   waterY: number;
 }) {
   const [w, d] = size;
+  // CC0-SURFACES-2: dark marble pool rims (fallback = flat MARBLE_DARK).
+  const darkMarbleMap = useRomanTexture(ROMAN_SURFACE_PATHS.darkMarbleDiffuse, [2, 1], true);
+  const darkMarbleNormal = useRomanTexture(ROMAN_SURFACE_PATHS.darkMarbleNormal, [2, 1], false);
   return (
     <group position={position}>
       {/* Basin floor */}
@@ -250,19 +254,19 @@ function Pool({
       {/* Rim: four low walls */}
       <mesh position={[0, 0.25, -d / 2]}>
         <boxGeometry args={[w + 0.3, 0.5, 0.3]} />
-        <meshStandardMaterial color={MARBLE_DARK} roughness={0.7} />
+        <meshStandardMaterial map={darkMarbleMap} normalMap={darkMarbleNormal} color={darkMarbleMap ? "#ffffff" : MARBLE_DARK} roughness={0.45} />
       </mesh>
       <mesh position={[0, 0.25, d / 2]}>
         <boxGeometry args={[w + 0.3, 0.5, 0.3]} />
-        <meshStandardMaterial color={MARBLE_DARK} roughness={0.7} />
+        <meshStandardMaterial map={darkMarbleMap} normalMap={darkMarbleNormal} color={darkMarbleMap ? "#ffffff" : MARBLE_DARK} roughness={0.45} />
       </mesh>
       <mesh position={[-w / 2, 0.25, 0]}>
         <boxGeometry args={[0.3, 0.5, d]} />
-        <meshStandardMaterial color={MARBLE_DARK} roughness={0.7} />
+        <meshStandardMaterial map={darkMarbleMap} normalMap={darkMarbleNormal} color={darkMarbleMap ? "#ffffff" : MARBLE_DARK} roughness={0.45} />
       </mesh>
       <mesh position={[w / 2, 0.25, 0]}>
         <boxGeometry args={[0.3, 0.5, d]} />
-        <meshStandardMaterial color={MARBLE_DARK} roughness={0.7} />
+        <meshStandardMaterial map={darkMarbleMap} normalMap={darkMarbleNormal} color={darkMarbleMap ? "#ffffff" : MARBLE_DARK} roughness={0.45} />
       </mesh>
       <WaterSurface position={[0, waterY, 0]} size={[w - 0.2, d - 0.2]} color={waterColor} />
     </group>
