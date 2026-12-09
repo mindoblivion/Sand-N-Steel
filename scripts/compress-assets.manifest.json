@@ -191,8 +191,9 @@
       "meshoptLevel": "high",
       "sourceBytes": 1045524,
       "sourceSha256": "bb485daa25b01c02374e2fdd0760fdb31dfe409b628956b7435a668b63b3058f",
-      "outputSha256": "98548407a2ef10e445d9a1c1cd7ea0df5747365748e8b7e740e50bf35ed23300",
-      "outputBytes": 706412
+      "outputSha256": "140767e1456408dcc4123f58766f6cc3eb8fa5861976ecae595c8a66877fe4e3",
+      "outputBytes": 710456,
+      "note": "LION-MANE smooth-normal pass (Dec 9 2026): normals recomputed angle-limited 60deg from pre-compression source, meshopt high re-encode. Future re-encode from sourceSha256 original must reapply smoothing (see placement MANIFEST.md)."
     },
     {
       "path": "public/models/minotaur.glb",
