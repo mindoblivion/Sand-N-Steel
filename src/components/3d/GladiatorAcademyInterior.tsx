@@ -711,6 +711,7 @@ export function GladiatorAcademyInterior({
   };
 
   // "See Rufus" — the door panel's second action opens the conversation on arrival.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: mount-once arrival action (guarded by talkOpenedRef); startTalking reads refs only.
   useEffect(() => {
     if (startWithTalk && !talkOpenedRef.current) {
       talkOpenedRef.current = true;
