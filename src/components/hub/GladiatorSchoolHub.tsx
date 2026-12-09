@@ -245,7 +245,7 @@ export const GladiatorSchoolHub: React.FC<GladiatorSchoolHubProps> = ({
   useEffect(() => {
     if (!firstOpenCardPending) return;
     onMarkCardSeen?.(HUB_FIRST_OPEN_CARD_ID);
-  }, []);
+  }, [firstOpenCardPending, onMarkCardSeen]);
 
   const hubRank = deriveRank(playerProfile);
   const hubInjury = resolveActiveInjury(playerProfile.injury);

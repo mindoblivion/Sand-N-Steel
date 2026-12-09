@@ -52,6 +52,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
   const isMountedRef = useRef(true);
   const signOutRef = useRef(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: mount-once auth subscription; fetchDriveSaves is a plain function recreated every render and only writes state.
   useEffect(() => {
     isMountedRef.current = true;
     const unsub = initAuth(

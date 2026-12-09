@@ -112,6 +112,7 @@ const ForgeCraftSection: React.FC<{
 
   // A profile write (a craft, a sale, an equip, a purchase) clears the picks:
   // the indices they named may point at different items afterwards.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: profile is the deliberate reset trigger described above.
   useEffect(() => {
     setPickA(null);
     setPickB(null);
@@ -291,6 +292,7 @@ const ArmorCraftSection: React.FC<{
 
   // A profile write (a craft, a sale, an equip, a purchase) clears the picks:
   // the indices they named may point at different items afterwards.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: profile is the deliberate reset trigger described above.
   useEffect(() => {
     setPickA(null);
     setPickB(null);
@@ -481,6 +483,7 @@ export const GearTab: React.FC<GearTabProps> = ({
     return () => window.clearTimeout(timer);
   }, [armedSell]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: profile is the deliberate reset trigger: any profile write clears the armed sell.
   useEffect(() => {
     setArmedSell(null);
   }, [profile]);

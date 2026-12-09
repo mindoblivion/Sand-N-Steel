@@ -105,6 +105,7 @@ export const BountyBoardPanel: React.FC<BountyBoardPanelProps> = ({
   /** LUDI PHASE A — today's Acta, resolved once for the hall's own section. */
   const acta = resolveLudiState(profile);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: exactly once per open (the panel remounts each time the board is raised); the handler changes identity every render.
   React.useEffect(() => {
     if (!BOARD_KEEPER) return;
     onRecordKeeperVisit?.(BOARD_KEEPER.id);
@@ -112,6 +113,7 @@ export const BountyBoardPanel: React.FC<BountyBoardPanelProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: exactly once per open, like the board keeper above.
   React.useEffect(() => {
     if (!ACTA_KEEPER) return;
     // The agate board's keeper is met the same way, once per open.

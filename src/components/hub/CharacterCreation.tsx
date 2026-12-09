@@ -82,6 +82,23 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
   onPreviewError,
 }) => {
   const [activeTab, setActiveTab] = useState<'identity' | 'body' | 'features'>('identity');
+
+  // A11Y-1 — APG tabs pattern: arrow keys move between tabs (and activate the
+  // newly focused tab, matching the click behaviour); Home/End jump to the ends.
+  const handleTabListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const tabs = ['identity', 'body', 'features'] as const;
+    const current = tabs.indexOf(activeTab);
+    let next: number | null = null;
+    if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = tabs.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    sounds.playClick();
+    setActiveTab(tabs[next]);
+    document.getElementById(`creation-tab-${tabs[next]}`)?.focus();
+  };
   const [previewError, setPreviewError] = useState<string | null>(null);
   // Keep the preview covered only while a newly selected fighter model loads.
   const [previewModelReady, setPreviewModelReady] = useState(true);
@@ -190,7 +207,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
   ];
 
   return (
-    <div className="relative w-full h-[100dvh] min-h-0 bg-neutral-950 text-amber-100 flex flex-col p-2 sm:p-4 lg:p-6 select-none overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <main className="relative w-full h-[100dvh] min-h-0 bg-neutral-950 text-amber-100 flex flex-col p-2 sm:p-4 lg:p-6 select-none overflow-hidden pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       {/* HEADER */}
       <div className="flex shrink-0 flex-wrap justify-between items-center gap-2 mb-2 sm:mb-3 px-1">
         <button
@@ -201,9 +218,9 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
           <ArrowLeft className="w-4 h-4" />
           <span>Return to Title</span>
         </button>
-        <h2 className="font-serif font-black text-base sm:text-2xl text-amber-300 uppercase tracking-wider">
+        <h1 className="font-serif font-black text-base sm:text-2xl text-amber-300 uppercase tracking-wider">
           Gladiator Creation
-        </h2>
+        </h1>
         <div className="flex items-center gap-2">
           {onOpenSettings && (
             <button
@@ -272,10 +289,14 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
         {/* CUSTOMIZATION PANEL (LOWER REGION ON MOBILE, INDEPENDENTLY SCROLLABLE) */}
         <div className="flex-1 min-h-0 flex flex-col bg-neutral-900/70 border border-amber-700/40 rounded-2xl sm:rounded-3xl shadow-xl overflow-hidden">
           {/* CATEGORY TABS BAR: IDENTITY | BODY | FEATURES */}
-          <div data-creation-tabs="true" className="grid grid-cols-3 shrink-0 border-b border-amber-600/30 bg-neutral-950/90 p-1.5 gap-1">
+          <div data-creation-tabs="true" role="tablist" aria-label="Gladiator creation sections" onKeyDown={handleTabListKeyDown} className="grid grid-cols-3 shrink-0 border-b border-amber-600/30 bg-neutral-950/90 p-1.5 gap-1">
             <button
               type="button"
               data-tab="identity"
+              role="tab"
+              id="creation-tab-identity"
+              aria-controls="creation-tabpanel"
+              tabIndex={activeTab === 'identity' ? 0 : -1}
               onClick={() => { sounds.playClick(); setActiveTab('identity'); }}
               aria-selected={activeTab === 'identity'}
               className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
@@ -291,6 +312,10 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
             <button
               type="button"
               data-tab="body"
+              role="tab"
+              id="creation-tab-body"
+              aria-controls="creation-tabpanel"
+              tabIndex={activeTab === 'body' ? 0 : -1}
               onClick={() => { sounds.playClick(); setActiveTab('body'); }}
               aria-selected={activeTab === 'body'}
               className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
@@ -306,6 +331,10 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
             <button
               type="button"
               data-tab="features"
+              role="tab"
+              id="creation-tab-features"
+              aria-controls="creation-tabpanel"
+              tabIndex={activeTab === 'features' ? 0 : -1}
               onClick={() => { sounds.playClick(); setActiveTab('features'); }}
               aria-selected={activeTab === 'features'}
               className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
@@ -322,6 +351,9 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
           {/* INDEPENDENTLY SCROLLABLE TAB PANEL */}
           <div
             data-tab-panel={activeTab}
+            role="tabpanel"
+            id="creation-tabpanel"
+            aria-labelledby={`creation-tab-${activeTab}`}
             className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y p-3 sm:p-5 space-y-4 sm:space-y-6 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] [scrollbar-gutter:stable]"
           >
             {/* SECTION 1: IDENTITY */}
@@ -770,6 +802,6 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };

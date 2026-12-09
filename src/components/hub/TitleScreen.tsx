@@ -112,7 +112,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   // Guards against double-fire if the player taps the primary action twice quickly.
   const startedRef = useRef(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
 
   // START-1b resolves the real phase here; today this is the dawn variant.
   const phase = useTitlePhaseBackdrop();
@@ -182,11 +182,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const primaryLabel = savedProfile ? 'Continue' : 'Play';
 
   return (
-    <div
+    <main
       ref={containerRef}
       data-title-phase={phase.id}
       className={`${TITLE_BACKDROP_CLASS} relative w-full h-full min-h-screen flex flex-col items-center justify-center overflow-hidden`}
     >
+        {/* A11Y-1 — the title art carries the game's name visually; screen
+            readers get it as the page's single level-one heading. */}
+        <h1 className="sr-only">Sand &amp; Steel: 3D Gladiator Arena RPG</h1>
         {/* Subtle darkening for readability — the same layer the boot shell paints. */}
         <div className="absolute inset-0 bg-black/20"></div>
 
@@ -356,6 +359,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             />
           </React.Suspense>
         )}
-    </div>
+    </main>
   );
 };
