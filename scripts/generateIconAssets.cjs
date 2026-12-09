@@ -4,6 +4,13 @@ const path = require('path');
 
 const SOURCE_IMAGE = path.join(__dirname, '../public/icons/icon-source.svg');
 
+// Lossless maximum PNG compression for every generated icon. The sharp
+// default (level 6) left ~2% on the table; palette quantization would save
+// far more but is lossy and drops the alpha channel on opaque icons, so it
+// stays out. Icons regenerate on every build, so this option — not a
+// one-off optimizer pass over the committed PNGs — is what keeps them small.
+const PNG_OPTIONS = { compressionLevel: 9 };
+
 // The SVG master is the single source of truth for Android and PWA icons.
 // Its important artwork is composed inside Android's central 66% circular safe zone.
 
@@ -20,7 +27,7 @@ async function createAdaptiveForeground(canvasSize) {
   // itself keeps both fighters and the wordmark inside Android's circular safe zone.
   return await sharp(SOURCE_IMAGE)
     .resize(canvasSize, canvasSize, { fit: 'contain' })
-    .png()
+    .png(PNG_OPTIONS)
     .toBuffer();
 }
 
@@ -34,7 +41,7 @@ async function createAdaptiveBackground(canvasSize) {
       background: { r: 12, g: 10, b: 9, alpha: 1 } // #0c0a09
     }
   })
-  .png()
+  .png(PNG_OPTIONS)
   .toBuffer();
 
   return background;
@@ -43,7 +50,7 @@ async function createAdaptiveBackground(canvasSize) {
 async function createSquareIcon(size) {
   return await sharp(SOURCE_IMAGE)
     .resize(size, size, { fit: 'cover' })
-    .png()
+    .png(PNG_OPTIONS)
     .toBuffer();
 }
 
@@ -56,7 +63,7 @@ async function createRoundIcon(size) {
 
   return await sharp(square)
     .composite([{ input: mask, blend: 'dest-in' }])
-    .png()
+    .png(PNG_OPTIONS)
     .toBuffer();
 }
 
@@ -84,7 +91,7 @@ async function createMaskablePwaIcon(size) {
       left: offset
     }
   ])
-  .png()
+  .png(PNG_OPTIONS)
   .toBuffer();
 }
 

@@ -220,8 +220,8 @@ describe('L17B §B — the shipping assets', () => {
       const root = doc.getRoot();
       // COMPRESSION-1B: the old >50,000-byte pin meant "the real asset is
       // present"; compressed signs are 24–29 KB, so the pin is now the
-      // asset's structure (brief §1.6) — 13 meshes, thousands of vertices.
-      expect(root.listMeshes()).toHaveLength(13);
+      // asset's structure (brief §1.6) — 2 joined meshes (gltf-transform Dec 9 2026), thousands of vertices.
+      expect(root.listMeshes()).toHaveLength(2);
       let totalVertices = 0;
       for (const node of root.listNodes()) totalVertices += nodeBounds(node).vertices;
       expect(totalVertices).toBeGreaterThan(2_000);
