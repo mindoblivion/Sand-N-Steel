@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
+import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free forge math (mirrors ColosseumInterior — unit-testable).     */
@@ -108,6 +109,9 @@ const STEEL = '#8f959c';
 const IRON_DARK = '#333336';
 
 function ForgeShell() {
+  // CC0-SURFACES-2: brick walls (flat STONE_DARK fallback).
+  const brickMap = useRomanTexture(ROMAN_SURFACE_PATHS.brickDiffuse, [6, 2], true);
+  const brickNormal = useRomanTexture(ROMAN_SURFACE_PATHS.brickNormal, [6, 2], false);
   return (
     <group>
       {/* Floor: dark soot-stained stone */}
@@ -130,19 +134,19 @@ function ForgeShell() {
       {/* Walls */}
       <mesh position={[0, 1.6, -6.5]}>
         <boxGeometry args={[18, 3.2, 0.6]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       <mesh position={[0, 1.6, 6.5]}>
         <boxGeometry args={[18, 3.2, 0.6]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       <mesh position={[-8.5, 1.6, 0]}>
         <boxGeometry args={[0.6, 3.2, 14]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       <mesh position={[8.5, 1.6, 0]}>
         <boxGeometry args={[0.6, 3.2, 14]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       {/* Soot stains above the furnace, on the north wall */}
       <mesh position={[-2.2, 2.2, -6.18]}>
@@ -272,6 +276,8 @@ function Sparks({ origin }: { origin: [number, number, number] }) {
 }
 /** The great furnace — stone body, arched firebox, glowing coals, sparks. */
 function Furnace() {
+  const brickMap = useRomanTexture(ROMAN_SURFACE_PATHS.brickDiffuse, [2, 1], true);
+  const brickNormal = useRomanTexture(ROMAN_SURFACE_PATHS.brickNormal, [2, 1], false);
   return (
     <group position={[0, 0, -4.2]}>
       {/* Stone body */}
@@ -282,15 +288,15 @@ function Furnace() {
       {/* Firebox: jambs + lintel + dark back, coals glowing inside */}
       <mesh position={[-1.0, 0.65, 1.15]} castShadow>
         <boxGeometry args={[0.35, 1.3, 0.4]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       <mesh position={[1.0, 0.65, 1.15]} castShadow>
         <boxGeometry args={[0.35, 1.3, 0.4]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       <mesh position={[0, 1.45, 1.15]}>
         <boxGeometry args={[2.35, 0.35, 0.4]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       <mesh position={[0, 0.65, 0.72]}>
         <boxGeometry args={[2.0, 1.3, 0.2]} />
@@ -299,11 +305,11 @@ function Furnace() {
       {/* Mantel slab + chimney */}
       <mesh position={[0, 2.65, 0]} castShadow>
         <boxGeometry args={[4.8, 0.3, 3.0]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       <mesh position={[0, 4.2, -0.4]}>
         <cylinderGeometry args={[0.9, 1.3, 3.4, 10]} />
-        <meshStandardMaterial color={STONE_DARK} roughness={1} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : STONE_DARK} roughness={0.95} />
       </mesh>
       {/* Side pillars */}
       <mesh position={[-2.5, 1.0, 0.6]} castShadow>

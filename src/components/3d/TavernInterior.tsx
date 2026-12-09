@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
+import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free tavern math (mirrors ForgeInterior — unit-testable).        */
@@ -533,6 +534,11 @@ function CentralBrazier({ position }: { position: [number, number, number] }) {
 }
 
 function TavernRoom() {
+  // CC0-SURFACES-2: planks floor + brick back wall (flat-colour fallback).
+  const planksMap = useRomanTexture(ROMAN_SURFACE_PATHS.planksDiffuse, [3, 4], true);
+  const planksNormal = useRomanTexture(ROMAN_SURFACE_PATHS.planksNormal, [3, 4], false);
+  const brickMap = useRomanTexture(ROMAN_SURFACE_PATHS.brickDiffuse, [5, 4], true);
+  const brickNormal = useRomanTexture(ROMAN_SURFACE_PATHS.brickNormal, [5, 4], false);
   return (
     <>
       <color attach="background" args={['#1b100b']} />
@@ -546,11 +552,11 @@ function TavernRoom() {
       {/* Packed-earth floor and stone lower courses */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow>
         <planeGeometry args={[15, 18]} />
-        <meshStandardMaterial color="#57402d" roughness={1} />
+        <meshStandardMaterial map={planksMap} normalMap={planksNormal} color={planksMap ? "#ffffff" : "#57402d"} roughness={0.85} />
       </mesh>
       <mesh position={[0, 3, -8]} receiveShadow>
         <boxGeometry args={[15, 6, 0.35]} />
-        <meshStandardMaterial color="#76543b" roughness={0.98} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : "#76543b"} roughness={0.95} />
       </mesh>
       <mesh position={[-7.3, 3, 0]} receiveShadow>
         <boxGeometry args={[0.35, 6, 16]} />

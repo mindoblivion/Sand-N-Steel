@@ -188,6 +188,11 @@ function ArenaShell({ tex }: { tex: ColosseumTextures }) {
   const marbleNormal = useRomanTexture(ROMAN_SURFACE_PATHS.marbleNormal, [3, 1], false);
   const sandMap = useRomanTexture(ROMAN_SURFACE_PATHS.sandDiffuse, [10, 6], true);
   const sandNormal = useRomanTexture(ROMAN_SURFACE_PATHS.sandNormal, [10, 6], false);
+  // CC0-SURFACES-2: paving arena surround + ashlar podium (fallback = flat/canvas).
+  const pavingMap = useRomanTexture(ROMAN_SURFACE_PATHS.pavingDiffuse, [40, 40], true);
+  const pavingNormal = useRomanTexture(ROMAN_SURFACE_PATHS.pavingNormal, [40, 40], false);
+  const ashlarMap = useRomanTexture(ROMAN_SURFACE_PATHS.ashlarDiffuse, [12, 1], true);
+  const ashlarNormal = useRomanTexture(ROMAN_SURFACE_PATHS.ashlarNormal, [12, 1], false);
   const tiers = useMemo(
     () =>
       Array.from({ length: TIER_COUNT }, (_, i) => ({
@@ -210,7 +215,7 @@ function ArenaShell({ tex }: { tex: ColosseumTextures }) {
       {/* outer ground so the horizon is not void */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
         <circleGeometry args={[220, 48]} />
-        <meshStandardMaterial color="#a3906c" roughness={1} />
+        <meshStandardMaterial map={pavingMap} normalMap={pavingNormal} color={pavingMap ? "#d8c9ae" : "#a3906c"} roughness={0.95} />
       </mesh>
 
       {/* arena sand — the walkable ellipse */}
@@ -233,7 +238,7 @@ function ArenaShell({ tex }: { tex: ColosseumTextures }) {
       {/* podium wall (~2u) separating sand from seats */}
       <mesh position={[0, PODIUM_H / 2, 0]} scale={[1, 1, SQUASH]} receiveShadow castShadow>
         <cylinderGeometry args={[PODIUM_TOP_RX, PODIUM_BASE_RX, PODIUM_H, 72, 1, true]} />
-        <meshStandardMaterial map={tex.podium} roughness={0.9} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={ashlarMap ?? tex.podium} normalMap={ashlarNormal} roughness={0.9} side={THREE.DoubleSide} />
       </mesh>
       {/* inscription band (SPQR ...) around the top of the podium */}
       <mesh position={[0, 1.55, 0]} scale={[1, 1, SQUASH]}>
