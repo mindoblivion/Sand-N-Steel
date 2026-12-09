@@ -114,15 +114,14 @@ export const saveHarnessProfile = (profile: PlayerProfile): void => {
   }
 };
 
-export const ChariotWorkshopHarness: React.FC = () => {
-  // Self-guard: belt-and-suspenders so a stale import can never render in prod.
-  if (!import.meta.env.DEV) return null;
+const ChariotWorkshopHarnessInner: React.FC = () => {
 
   const [profile, setProfile] = useState<PlayerProfile>(
     () => loadHarnessProfile() ?? seedProfile(readSeedGold())
   );
 
   // Seed the disposable profile once, so a reload reads it back instead of re-seeding.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: mount-once seed; depending on profile would re-run the storage check on every harness transaction.
   useEffect(() => {
     if (!loadHarnessProfile()) saveHarnessProfile(profile);
   }, []);
@@ -174,4 +173,16 @@ export const ChariotWorkshopHarness: React.FC = () => {
       />
     </div>
   );
+};
+
+/**
+ * HOOKS-1 — the DEV self-guard lives in this outer component so the inner
+ * harness can call its hooks unconditionally (rules of hooks). Behaviour is
+ * unchanged: in a production build the inner component never mounts, so none
+ * of its hooks or effects run.
+ */
+export const ChariotWorkshopHarness: React.FC = () => {
+  // Self-guard: belt-and-suspenders so a stale import can never render in prod.
+  if (!import.meta.env.DEV) return null;
+  return <ChariotWorkshopHarnessInner />;
 };

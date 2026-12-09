@@ -411,6 +411,7 @@ const ShieldFramer: React.FC<{
     return () => window.clearInterval(id);
   }, [scene]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reframeToken is the deliberate re-aim trigger for this diagnostic camera.
   useEffect(() => {
     if (!settled) return;
     const spec = VIEW_SPECS[view];
@@ -731,6 +732,7 @@ const ShieldRotationProbe: React.FC<{
     run.preValid = true;
   }, -1);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: token-triggered measurement step; adding reactive deps would re-fire it mid-sequence.
   useEffect(() => {
     if (!token) return;
     const report = (text: string, data?: object) => {
@@ -1088,6 +1090,7 @@ const DeterministicRollStepper: React.FC<{
 
   // 1. Freeze. The panel only swaps the action after this reports 'frozen', so
   // the mixer cannot advance between the Roll reset and the first step.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: freezeToken-sequenced handshake step (see the numbered steps above).
   useEffect(() => {
     if (freezeToken === 0) return;
     setFrameloop('never');
@@ -1099,6 +1102,7 @@ const DeterministicRollStepper: React.FC<{
   //    that ever lands while the panel already believes it is live still ends with
   //    the loop running: the Live control — and a timed-out handshake's release —
   //    must always be able to hand the canvas back.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: live/freezeToken-sequenced handshake step; resultRef is written, not read reactively.
   useEffect(() => {
     if (!live) return;
     setFrameloop('always');
@@ -1108,6 +1112,7 @@ const DeterministicRollStepper: React.FC<{
 
   // 3. Handshake: report the action THIS canvas subtree was actually driven with,
   // so the panel can wait for a clip swap to land instead of assuming it did.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: meshAction handshake report; resultRef is written, not read reactively.
   useEffect(() => {
     const el = resultRef.current;
     if (el) el.dataset.seenAction = meshAction;
@@ -1115,6 +1120,7 @@ const DeterministicRollStepper: React.FC<{
 
   // 4. Step and record. Declared last and rendered after GladiatorMesh, so in the
   // commit that swaps onto Roll this runs after the mesh's own clip reset.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: goToken-sequenced step-and-record; the values it reads are the frozen sample state for that step.
   useEffect(() => {
     if (goToken === 0) return;
     const index = sampleIndex;
@@ -1319,6 +1325,7 @@ const WorldUpReference: React.FC<{ lefty: boolean }> = ({ lefty }) => {
   const scene = useThree((state) => state.scene);
   const groupRef = useRef<THREE.Group>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lefty is a deliberate re-place trigger when the diagnostic toggles handedness.
   useEffect(() => {
     const place = () => {
       const group = groupRef.current;
@@ -1459,6 +1466,7 @@ const ShieldDiagnosticsPanel: React.FC = () => {
     [],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: unmount-only cleanup; depending on invalidateHandshake would run it on identity change and break a live handshake.
   useEffect(
     () => () => {
       if (rearmRef.current !== null) window.clearTimeout(rearmRef.current);
@@ -1552,6 +1560,7 @@ const ShieldDiagnosticsPanel: React.FC = () => {
   // wait is bounded by HANDSHAKE_STEP_TIMEOUT_MS: if its report never arrives the
   // wait expires, the canvas is handed back to live playback and the status line
   // says which step timed out — a held canvas can no longer be permanent.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sampleToken-triggered handshake; adding reactive deps would restart it mid-sequence.
   useEffect(() => {
     if (sampleToken === 0) return;
     const el = stepRef.current;
@@ -1655,6 +1664,7 @@ const ShieldDiagnosticsPanel: React.FC = () => {
   // (idle/walk/block) repeat inside the mixer anyway; re-arming restarts the
   // cycle. Held off while the deterministic stepper owns the canvas, so the two
   // can never re-arm on top of each other.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loop-sequenced diagnostic driver; armAction is read at loop start by design.
   useEffect(() => {
     if (!loop || !detLive) return;
     const interval = window.setInterval(() => {

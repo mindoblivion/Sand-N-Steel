@@ -56,6 +56,7 @@ function RearScene({ mode, view, onReport }: { mode: RearMode; view: RearView; o
   }, []);
 
   // Neither camera depends on mode: A/B/C compare the exact same projection.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: size.width/size.height are deliberate reframe triggers: camera.aspect is derived from the viewport size.
   useLayoutEffect(() => {
     if (view === 'overview') {
       const distance = Math.max(45, 22 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect));
@@ -103,8 +104,7 @@ function RearScene({ mode, view, onReport }: { mode: RearMode; view: RearView; o
 }
 
 /** Standalone DEV entry: the game, save loader and collision system never mount. */
-export function ColosseumRearDiagnostic() {
-  if (!import.meta.env.DEV) return null;
+function ColosseumRearDiagnosticInner() {
   const [mode, setMode] = useState<RearMode>('A');
   const [view, setView] = useState<RearView>('overview');
   const [report, setReport] = useState<Report | null>(null);
@@ -170,4 +170,14 @@ export function ColosseumRearDiagnostic() {
       </details>
     </section>
   </main>;
+}
+
+/**
+ * HOOKS-1 — the DEV self-guard lives in this outer component so the inner
+ * diagnostic can call its hooks unconditionally (rules of hooks). Behaviour
+ * is unchanged: in a production build the inner component never mounts.
+ */
+export function ColosseumRearDiagnostic() {
+  if (!import.meta.env.DEV) return null;
+  return <ColosseumRearDiagnosticInner />;
 }
