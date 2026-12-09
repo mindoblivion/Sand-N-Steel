@@ -71,3 +71,24 @@ Poly Haven API at download; license CC0 verified at polyhaven.com/license.
 | @gltf-transform/cli 4.5.1 | npm (build tool, `~/workspace/tools/gltf-transform/`) | MIT | MIT notice retained here | Build-time only: static-tail GLB optimize pass (29 files, Dec 9 2026); never shipped in dist/AAB |
 | lucide-react 0.475.0 (Lucide icons) | npm (runtime dependency) | ISC | ISC notice retained here; **Walter approved Lucide ISC Dec 9 2026** (Lucide only — not a general ISC/MPL/0BSD ruling) | Runtime UI icons (named imports, tree-shaken) |
 | oxipng 9.1.5 | Rust CLI (build tool) | MIT | MIT notice retained here | Build-time only: lossless PNG optimization of backdrop art |
+
+## CC0-SURFACES-2 (Dec 9 2026, wired)
+
+Diffuse + normal-GL only, WebP 512px (brick 512x256), 411,776 bytes new
+in `public/textures/roman/` (combined 649,676 bytes; cap 2MB pinned by
+`src/utils/romanSurfaces.test.ts`). CC0 verified polyhaven.com/license +
+docs.ambientCG.com/license. Attribution optional, credited voluntarily.
+
+| Piece | Source | License | Where used |
+|---|---|---|---|
+| PavingStones148 (paving-*) | ambientcg.com/a/PavingStones148 | CC0 1.0 | ColosseumInterior arena-surround ground |
+| Marble016 (dark-marble-*) | ambientcg.com/a/Marble016 | CC0 1.0 | BathhouseInterior pool rims |
+| Bricks102 (brick-*) | ambientcg.com/a/Bricks102 | CC0 1.0 | TavernInterior back wall, ForgeInterior walls |
+| Brown Planks 03 (planks-*) | polyhaven.com/a/brown_planks_03 (Rob Tuytel) | CC0 | TavernInterior floor |
+| Stone Wall 02 (ashlar-*) | polyhaven.com/a/stone_wall_02 (Baglioni/Barresi) | CC0 | ColosseumInterior podium wall |
+
+## KEEPER-VOICE (Dec 9 2026, Walter approved)
+
+| Piece | Source | License | Attribution / NOTICE | Where used |
+|---|---|---|---|---|
+| Keeper voice lines (60 OGG, 2,505,565 B) | Generated offline, Piper v1.2.0 pinned (MIT, build tool only; never ship binary — piper ≥1.3 is GPL) | Generated audio; voices public domain | en_US-john-medium (LibriVox PD), en_US-ljspeech-medium (LJ Speech PD) | `public/audio/voice/`, played by `src/audio/keeperVoice.ts` on keeper plate open |
