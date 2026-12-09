@@ -22,13 +22,13 @@
  *     anywhere in `src/` — the only third parties are Google Firebase
  *     (authentication) and Google Drive (the player-directed backup).
  *
- * ── The placeholders ─────────────────────────────────────────────────────
- * `DEVELOPER_NAME`, `CONTACT_EMAIL` and `POLICY_LAST_UPDATED` are deliberately
- * unfinished: they are facts only the developer holds, and inventing them would
- * publish a false statement.  They are marked so a reader of the live page sees
- * at once that they still need setting, and setting them is a change to this
- * file alone.  `src/components/legal/LegalPages.tsx` re-uses `CONTACT_EMAIL` for
- * deletion requests rather than declaring a second address.
+ * ── The developer values ─────────────────────────────────────────────────
+ * `DEVELOPER_NAME`, `CONTACT_EMAIL` and `POLICY_LAST_UPDATED` are filled in
+ * below and mirrored in `docs/play/privacy-policy.md`, but Walter has not yet
+ * confirmed them for publication — confirm before hosting the policy or
+ * entering its URL in Play Console (see the note in the docs copy).
+ * `src/components/legal/LegalPages.tsx` re-uses `CONTACT_EMAIL` for deletion
+ * requests rather than declaring a second address.
  */
 
 /** Developer: the name that publishes the game. Set before publishing. */
@@ -77,8 +77,11 @@ export const PRIVACY_POLICY_SECTIONS: readonly PrivacyPolicySection[] = [
       `Sign-in is handled by Google Firebase Authentication. You can sign in with an email ` +
         `address and password, or with Google, Facebook, Apple or Microsoft. We never see ` +
         `your password: it goes to Firebase, not to us.`,
-      `Nothing else is collected. The game holds no name, no address, no phone number, no ` +
-        `payment details, no contacts, no photos and no location.`,
+      `Beyond that sign-in identity (which can include the display name and profile photo ` +
+        `your provider shows), nothing else is collected: no address, no phone number, no ` +
+        `payment details, no contacts and no location. Firebase also sees your IP address ` +
+        `and browser/device user-agent when you sign in, which Google uses to keep ` +
+        `accounts secure.`,
     ],
   },
   {
@@ -97,8 +100,9 @@ export const PRIVACY_POLICY_SECTIONS: readonly PrivacyPolicySection[] = [
         `browser's local storage. They are not uploaded anywhere by themselves.`,
       `A cloud backup is created only when you tap the backup button, and it is written to ` +
         `your own Google Drive, under your Google account, at your direction. It is your ` +
-        `file: we keep no copy of it, and we cannot read it unless you ask us to help with a ` +
-        `problem.`,
+        `file: we keep no copy of it. The game asks Google only for access to files it ` +
+        `created itself, so it cannot see the rest of your Drive; it reads the backup only ` +
+        `when you tap restore.`,
     ],
   },
   {

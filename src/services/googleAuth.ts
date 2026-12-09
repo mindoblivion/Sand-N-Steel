@@ -13,12 +13,13 @@ import firebaseConfig from '../../firebase-applet-config.json';
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
 
-// All Google Drive Scopes
+// Least-privilege Drive scope: the game only ever touches the save file
+// it created itself (Sand_And_Steel_Gladiator_Save.json), so per-file
+// access is sufficient. The restricted auth/drive and auth/drive.readonly
+// scopes granted access to the player's whole Drive, contradicted the
+// privacy policy, and would require restricted-scope OAuth verification.
 export const DRIVE_SCOPES = [
-  'https://www.googleapis.com/auth/drive',
   'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/drive.appdata',
-  'https://www.googleapis.com/auth/drive.readonly',
 ];
 
 const provider = new GoogleAuthProvider();

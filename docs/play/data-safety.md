@@ -10,9 +10,14 @@ targetSdk 36, versionCode 1, versionName 1.0.
 
 ## Data safety form answers
 
-- **Collects data:** Yes — only: email address, display name, user IDs
-  (Firebase UID + provider account ID). Optional: guest play is the full game.
-  Purpose: account management. Not for marketing/tracking.
+- **Collects data:** Yes, optional (guest play is the full game):
+  email address, display name, profile photo URL if the provider supplies
+  one, user IDs (Firebase UID + provider account ID) — purpose: account
+  management. Firebase Auth also processes IP address and user-agent for
+  security/abuse prevention (declare per Firebase Play disclosure at
+  submission). The Drive backup file (game save, Files/docs) is uploaded
+  only on user tap to the player's own Drive — purpose: app functionality.
+  Not for marketing/tracking.
 - **Shares data:** No. Firebase (auth) and the player's own Google Drive
   (user-initiated backup) are processors / the player's own account —
   re-confirm against the Firebase Play SDK Index at submission time.
@@ -24,8 +29,10 @@ targetSdk 36, versionCode 1, versionName 1.0.
   WebView is documented as not expected to work — guest/offline play is
   unaffected; native-auth vs guest-only-in-app is an open Walter decision.
 - **Privacy policy URL:** text ready (`docs/play/privacy-policy.md`, mirrors
-  `src/data/privacyPolicy.ts` / `/privacy`) — needs Walter's three bracketed
-  values + public HTTPS hosting + URL entered in Console.
+  `src/data/privacyPolicy.ts` / `/privacy`) — developer name, contact email
+  and date are aligned to the in-app values but UNCONFIRMED by Walter (see
+  note in `docs/play/privacy-policy.md`); still needs his confirmation +
+  public HTTPS hosting + URL entered in Console.
 
 ## Declarations
 
