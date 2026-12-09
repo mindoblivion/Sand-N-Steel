@@ -38,6 +38,7 @@ import { useSettings } from '../../hooks/useSettings';
 // the hour itself.
 import { CURRENT_PHASE_SOURCE } from '../../utils/currentPhase';
 import { TIME_PHASE_NAMES, type TimePhase } from '../../utils/timeState';
+import { AUDIO_CREDIT_LINES } from '../../data/credits';
 
 /** The five sections of §1.3, in the design's order. */
 export type SettingsCategory = 'picture' | 'controls' | 'sound' | 'game' | 'accessibility';
@@ -642,6 +643,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     Read
                   </span>
                 </a>
+
+                {/* SHIP gate: CREDITS ships in-game — CC BY audio attribution,
+                    exact texts from src/data/credits.ts. */}
+                <div className="w-full rounded-2xl bg-neutral-950/90 border border-neutral-700 px-4 py-3 shadow-lg">
+                  <RowLabel
+                    label="Credits & licenses"
+                    description="Music and surface textures used under Creative Commons licenses."
+                    icon={<Music className="w-5 h-5 text-amber-300" />}
+                  />
+                  <ul className="mt-2 space-y-1.5">
+                    {AUDIO_CREDIT_LINES.map((line) => (
+                      <li key={line} className="text-xs leading-snug text-neutral-300 break-words">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
                 {/* Play asks every app that creates accounts for an in-app deletion
                     path.  Menu only, exactly like Reset save above: a duel and a race
