@@ -8,7 +8,10 @@
  * move to meet the payload. 1A landed GLBs ≤ 22,000,000 / public ≤
  * 42,800,000; 1B (static tail) tightened to the pins below
  * (measured at landing: GLBs 17,995,312 / public 38,799,140 /
- * models 16,763,460).
+ * models 16,763,460). ROMAN-SURFACES (Dec 8 2026) deliberately raises the
+ * public pin to 39,250,000: authorized CC0 surface sets add 237,900 bytes
+ * (recon cap 2MB) plus public/CREDITS.md; measured shipping public after
+ * the slice is ~39.14MB. The GLB/models pins do not move.
  *
  * Run with: bun test src/utils/assetPayload.test.ts
  */
@@ -70,7 +73,7 @@ describe('COMPRESSION-1B shipping payload pins', () => {
   });
 
   test('shipping public/ stays within the 1B pin', () => {
-    expect(payload.publicBytes).toBeLessThanOrEqual(39_000_000);
+    expect(payload.publicBytes).toBeLessThanOrEqual(39_250_000);
   });
 
   test('public/models/ stays within the 1B pin', () => {

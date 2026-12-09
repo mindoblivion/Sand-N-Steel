@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useLayoutEffect } from 'react';
 import * as THREE from 'three';
 import { ROMAN_PALETTE, NOISE_TEXTURE, sharedMaterials } from './RomanMaterials';
+import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../../utils/romanSurfaces';
 
 /**
  * PHASE 27 — ROMAN STONE-PAVED STREETS & ANCIENT ROAD SURFACE REALISM
@@ -79,6 +80,10 @@ export const RomanPavedStreet: React.FC<RomanPavedStreetProps> = ({
   rotation = [0, 0, 0],
 }) => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
+  // ROMAN-SURFACES: CC0 cobblestone diffuse+normal on the instanced slabs;
+  // undefined until loaded, so the noise-bump look is the fallback.
+  const cobbleMap = useRomanTexture(ROMAN_SURFACE_PATHS.cobbleDiffuse, [1, 1], true);
+  const cobbleNormal = useRomanTexture(ROMAN_SURFACE_PATHS.cobbleNormal, [1, 1], false);
 
   // Determine span along length and width based on axis
   // By convention, in local coordinates:
@@ -210,6 +215,8 @@ export const RomanPavedStreet: React.FC<RomanPavedStreetProps> = ({
           castShadow={false}
         >
           <meshStandardMaterial
+            map={cobbleMap}
+            normalMap={cobbleNormal}
             roughness={ROMAN_PALETTE.roadFlagstone.roughness}
             bumpMap={NOISE_TEXTURE || undefined}
             bumpScale={0.018}

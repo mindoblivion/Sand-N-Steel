@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
+import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
 import * as THREE from 'three';
 import {
   getArenaSandTexture,
@@ -178,6 +180,14 @@ const PROGRAMS: { pos: [number, number]; rot: number }[] = [
 
 function ArenaShell({ tex }: { tex: ColosseumTextures }) {
   const skyTex = useSkyDomeTexture();
+  // ROMAN-SURFACES: CC0 stone/marble/sand over the plain travertine/sand
+  // materials; undefined until loaded, so the canvas/colour look is the fallback.
+  const stoneMap = useRomanTexture(ROMAN_SURFACE_PATHS.stoneDiffuse, [18, 3], true);
+  const stoneNormal = useRomanTexture(ROMAN_SURFACE_PATHS.stoneNormal, [18, 3], false);
+  const marbleMap = useRomanTexture(ROMAN_SURFACE_PATHS.marbleDiffuse, [3, 1], true);
+  const marbleNormal = useRomanTexture(ROMAN_SURFACE_PATHS.marbleNormal, [3, 1], false);
+  const sandMap = useRomanTexture(ROMAN_SURFACE_PATHS.sandDiffuse, [10, 6], true);
+  const sandNormal = useRomanTexture(ROMAN_SURFACE_PATHS.sandNormal, [10, 6], false);
   const tiers = useMemo(
     () =>
       Array.from({ length: TIER_COUNT }, (_, i) => ({
@@ -206,7 +216,7 @@ function ArenaShell({ tex }: { tex: ColosseumTextures }) {
       {/* arena sand — the walkable ellipse */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[1, SQUASH, 1]} receiveShadow>
         <circleGeometry args={[COLOSSEUM_ARENA_RX, 72]} />
-        <meshStandardMaterial map={tex.sand} roughness={1} />
+        <meshStandardMaterial map={sandMap ?? tex.sand} normalMap={sandNormal} roughness={1} />
       </mesh>
       {/* painted red center circle — DuelArena's ring alpha map on a radius-20 disc */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
@@ -242,7 +252,7 @@ function ArenaShell({ tex }: { tex: ColosseumTextures }) {
       {/* outer facade wall above the top tier, with cornice */}
       <mesh position={[0, facadeY + FACADE_H / 2, 0]} scale={[1, 1, SQUASH]} castShadow>
         <cylinderGeometry args={[FACADE_RX + 0.8, FACADE_RX, FACADE_H, 72, 1, true]} />
-        <meshStandardMaterial color={TRAVERTINE} roughness={0.9} side={THREE.DoubleSide} />
+        <meshStandardMaterial color={TRAVERTINE} map={stoneMap} normalMap={stoneNormal} roughness={0.9} side={THREE.DoubleSide} />
       </mesh>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
@@ -258,7 +268,7 @@ function ArenaShell({ tex }: { tex: ColosseumTextures }) {
       <group>
         <mesh position={[0, 4.9, -16.4]} castShadow receiveShadow>
           <boxGeometry args={[6.5, 0.8, 3.6]} />
-          <meshStandardMaterial color="#d8cfb8" roughness={0.85} />
+          <meshStandardMaterial color="#d8cfb8" map={marbleMap} normalMap={marbleNormal} roughness={0.85} />
         </mesh>
         {[-2.8, 2.8].map((px) => (
           <mesh key={px} position={[px, 6.8, -17.6]} castShadow>
@@ -547,6 +557,16 @@ export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit }) 
               shadow-bias={-0.0004}
             />
             <directionalLight position={[22, 14, -20]} intensity={0.4} color="#cfe4ff" />
+            {/* ROMAN-SURFACES: procedural Lightformer IBL (RaceScene/city pattern,
+                resolution 256, frames=1) — no HDRI file, no CDN. This interior's
+                fixed warm-afternoon rig is unchanged; intensity matches the
+                Colosseum diagnostic scene. */}
+            <Environment resolution={256} frames={1} environmentIntensity={0.35}>
+              <Lightformer form="rect" intensity={2.0} color="#fffbeb" position={[30, 42, 22]} scale={[30, 30, 1]} target={[0, 0, 0]} />
+              <Lightformer form="rect" intensity={0.35} color="#fef3c7" position={[0, 60, 0]} scale={[100, 100, 1]} target={[0, 0, 0]} />
+              <Lightformer form="rect" intensity={0.25} color="#8a7a5f" position={[0, -30, 0]} scale={[100, 100, 1]} target={[0, 0, 0]} />
+              <Lightformer form="rect" intensity={0.2} color="#7dd3fc" position={[-25, 20, -25]} scale={[20, 20, 1]} target={[0, 0, 0]} />
+            </Environment>
             <ArenaShell tex={textures} />
             <ColosseumPlayerRig onExitRef={onExitRef} keysRef={keysPressed} stickRef={stickRef} />
           </Canvas>

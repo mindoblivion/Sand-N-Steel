@@ -23,3 +23,36 @@ tools are recorded separately and must never appear in `dist/` or the AAB.
 | libvips (sharp's bundled native library) | `@img/sharp-libvips-*` optional dependencies | LGPL-3.0-or-later | **Build-time only; must not appear in `dist/` or the AAB** — verified by the COMPRESSION-1 absence check | Build-time only, inside sharp |
 | Basis Universal transcoder | three 0.174 `examples/jsm/libs/basis` | Apache-2.0 | — | **Not adopted** (KTX2 out, COMPRESSION-1 brief §1.3); recorded so the decision is auditable |
 | Draco encoder/decoder | `draco3dgltf` 1.5.7 (devDependency) | Apache-2.0 | — | **Retired from the pipeline** (COMPRESSION-1A); runtime Draco disabled by the gameGLTF contract. DevDependency removal is a follow-up |
+
+## AUDIO-1 (retrieved 2026-10-19; ledgered Dec 8 2026)
+
+Shipped music in `public/music/` (7 files, wired via `src/data/musicTracks.ts`).
+Attribution ships in-game (Settings → Credits & licenses, `src/data/credits.ts`)
+and in `public/CREDITS.md`. Edits: trimmed / loop-crossfaded for in-game use.
+
+| Piece | Source | License | Attribution / NOTICE | Where used |
+|---|---|---|---|---|
+| "The Great Battle" (title_main.ogg; victory_cue.ogg excerpt) | Alexander Nakarada, creatorchords.com/music/the-great-battle/ | CC BY 4.0 | "The Great Battle" by Alexander Nakarada (https://creatorchords.com), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ | Title theme + victory sting |
+| "Battle Loop" (arena_combat.ogg) | Alexander Nakarada, creatorchords.com/music/battle-loop/ | CC BY 4.0 | "Battle Loop" by Alexander Nakarada (https://creatorchords.com), CC BY 4.0 | Duel combat bed |
+| "The Final Stand" (boss_final.ogg; defeat_cue.ogg excerpt) | Alexander Nakarada, creatorchords.com/music/the-final-stand | CC BY 4.0 | "The Final Stand" by Alexander Nakarada (https://creatorchords.com), CC BY 4.0 | Boss bed + defeat sting |
+| "Desert City" (city_explore.ogg, ISRC USUAN1100564) | Kevin MacLeod, incompetech.com | CC BY 4.0 | Desert City — Kevin MacLeod (incompetech.com), CC BY 4.0 | City exploration bed |
+| "Tabuk" (ludus_train.ogg, ISRC USUAN1100818) | Kevin MacLeod, incompetech.com | CC BY 4.0 | Tabuk — Kevin MacLeod (incompetech.com), CC BY 4.0 | Training-yard bed |
+
+Not shipped, therefore not credited in-game yet: the staged SFX pack
+(Gregor Quendel crowd CC BY 4.0, Alan McKinney gallops CC BY 3.0, Kenney /
+Fantozzi CC0) lives outside `public/`; whichever change ships those files
+must add their ledger rows and credit lines in the same change.
+
+## ROMAN-SURFACES (Dec 8 2026)
+
+Diffuse + normal only, re-encoded WebP (hero stone 1K, secondary 512),
+237,900 bytes total in `public/textures/roman/` (cap 2MB, pinned by
+`src/utils/romanSurfaces.test.ts`). Source JPG md5s verified against the
+Poly Haven API at download; license CC0 verified at polyhaven.com/license.
+
+| Piece | Source | License | Attribution / NOTICE | Where used |
+|---|---|---|---|---|
+| Large Sandstone Blocks (stone-*.webp) | polyhaven.com/a/large_sandstone_blocks | CC0 | Optional; credited voluntarily in-game | Colosseum facade (`ColosseumInterior.tsx`) |
+| Marble 01 (marble-*.webp) | polyhaven.com/a/marble_01 | CC0 | Optional; credited voluntarily | Imperial-box platform (`ColosseumInterior.tsx`) |
+| Cobblestone Floor 01 (cobble-*.webp) | polyhaven.com/a/cobblestone_floor_01 | CC0 | Optional; credited voluntarily | City street slabs (`RomanStreetPavement.tsx`) |
+| Coast Sand 01 (sand-*.webp) | polyhaven.com/a/coast_sand_01 | CC0 | Optional; credited voluntarily | Colosseum arena sand (`ColosseumInterior.tsx`) |

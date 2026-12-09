@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Sparkles, Html } from '@react-three/drei';
+import { Sparkles, Html, Environment, Lightformer } from '@react-three/drei';
 import { preloadGameGLTF } from '../../utils/gameGLTF';
 import * as THREE from 'three';
 import { PlayerProfile, OpponentConfig, FighterState, DuelStatistics, DamageNumber, BoutMode, WeaponType } from '../../types/game';
@@ -4277,6 +4277,16 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
                 The phase here is the row the duel mapping resolved (`night` whenever a
                 night state is in force). */}
             <PhaseSkyDome phase={duelLight.phase} />
+            {/* ROMAN-SURFACES: procedural Lightformer IBL extended from
+                RaceScene/city to the duel — no HDRI file, no CDN.
+                environmentIntensity reads the progress-driven phase row
+                (duelLight.row.envIntensity), never wall-clock time. */}
+            <Environment resolution={256} frames={1} environmentIntensity={duelLight.row.envIntensity}>
+              <Lightformer form="rect" intensity={2.0} color="#fffbeb" position={[30, 42, 22]} scale={[30, 30, 1]} target={[0, 0, 0]} />
+              <Lightformer form="rect" intensity={0.35} color="#fef3c7" position={[0, 60, 0]} scale={[100, 100, 1]} target={[0, 0, 0]} />
+              <Lightformer form="rect" intensity={0.25} color="#8a7a5f" position={[0, -30, 0]} scale={[100, 100, 1]} target={[0, 0, 0]} />
+              <Lightformer form="rect" intensity={0.2} color="#7dd3fc" position={[-25, 20, -25]} scale={[20, 20, 1]} target={[0, 0, 0]} />
+            </Environment>
             {/* D-2 — the authored presentation state's PROPERTY deltas. Only the
                 values of the rig that already exists change, so this costs no draw
                 call; an opponent with no authored state passes `null` and the
