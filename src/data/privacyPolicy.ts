@@ -32,13 +32,13 @@
  */
 
 /** Developer: the name that publishes the game. Set before publishing. */
-export const DEVELOPER_NAME = '[DEVELOPER NAME — set before publishing]';
+export const DEVELOPER_NAME = 'Phatass';
 
 /** Developer: the address that privacy and deletion requests reach. Set before publishing. */
-export const CONTACT_EMAIL = '[CONTACT EMAIL — set before publishing]';
+export const CONTACT_EMAIL = 'phatass731@gmail.com';
 
 /** Developer: the date this policy last changed. Set before publishing. */
-export const POLICY_LAST_UPDATED = '[DATE — set before publishing]';
+export const POLICY_LAST_UPDATED = 'December 8, 2026';
 
 /** One section of the policy: a heading and its paragraphs, in order. */
 export interface PrivacyPolicySection {
