@@ -26,9 +26,9 @@ describe('ROMAN-SURFACES + audio credits gate', () => {
       expect(joined).toContain(needle);
     }
   });
-  test('ledger records audio CC BY and Poly Haven CC0 rows', () => {
+  test('ledger records audio CC BY and Poly Haven + ambientCG CC0 rows', () => {
     const ledger = readFileSync(join(root, 'docs/license-ledger.md'), 'utf8');
-    for (const needle of ['Alexander Nakarada', 'Kevin MacLeod', 'Poly Haven', 'CC0']) {
+    for (const needle of ['Alexander Nakarada', 'Kevin MacLeod', 'Poly Haven', 'ambientCG', 'CC0']) {
       expect(ledger).toContain(needle);
     }
   });

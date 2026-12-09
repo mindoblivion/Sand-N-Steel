@@ -19,6 +19,18 @@ export const ROMAN_SURFACE_PATHS = {
   cobbleNormal: '/textures/roman/cobble-normal.webp',
   sandDiffuse: '/textures/roman/sand-diffuse.webp',
   sandNormal: '/textures/roman/sand-normal.webp',
+  // CC0-SURFACES-2 (Dec 9 2026): second pruned set — ambientCG paving /
+  // dark marble / brick + Poly Haven planks / ashlar (docs/license-ledger.md).
+  pavingDiffuse: '/textures/roman/paving-diffuse.webp',
+  pavingNormal: '/textures/roman/paving-normal.webp',
+  darkMarbleDiffuse: '/textures/roman/dark-marble-diffuse.webp',
+  darkMarbleNormal: '/textures/roman/dark-marble-normal.webp',
+  brickDiffuse: '/textures/roman/brick-diffuse.webp',
+  brickNormal: '/textures/roman/brick-normal.webp',
+  planksDiffuse: '/textures/roman/planks-diffuse.webp',
+  planksNormal: '/textures/roman/planks-normal.webp',
+  ashlarDiffuse: '/textures/roman/ashlar-diffuse.webp',
+  ashlarNormal: '/textures/roman/ashlar-normal.webp',
 } as const;
 
 const cache = new Map<string, THREE.Texture>();
@@ -31,7 +43,6 @@ export function useRomanTexture(
 ): THREE.Texture | undefined {
   const key = `${path}|${repeat[0]}x${repeat[1]}|${srgb ? 'srgb' : 'lin'}`;
   const [tex, setTex] = useState<THREE.Texture | undefined>(() => cache.get(key));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: repeat and srgb are folded into key, which is the dependency.
   useEffect(() => {
     const hit = cache.get(key);
     if (hit) { setTex(hit); return; }
