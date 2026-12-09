@@ -960,7 +960,6 @@ export const CityHubScene: React.FC<CityHubSceneProps> = ({
     }
   }, [
     nearbyLoc,
-    onEnterDuel,
     playerProfile.currentTier,
     playerProfile.defeatedOpponentIds,
     playerProfile.injury,
@@ -997,14 +996,14 @@ const handleForgeShop = useCallback(() => {
         sounds.playClick();
     setBountyHallPanel(false);
     onEnterBountyHall(() => { primeKeeperGreeting('bounty_hall'); setBountyPanel(true); });
-  }, [onEnterBountyHall]);
+  }, [onEnterBountyHall, primeKeeperGreeting]);
   
   const handleViewBountyBoard = useCallback(() => {
         sounds.playClick();
     setBountyHallPanel(false);
     primeKeeperGreeting('bounty_hall');
     setBountyPanel(true);
-  }, []);
+  }, [primeKeeperGreeting]);
 
 const handleEnterBathhouse = useCallback(() => {
   sounds.playClick();
@@ -1250,7 +1249,7 @@ const handleEnterBathhouse = useCallback(() => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [handlePrimaryAction, treatmentPanel, intelPanel, shrinePanel, bountyPanel, colosseumPanel, visitorPanel, forgePanel, showRaceEntry, showNavDrawer, bountyHallPanel, bathhousePanel, academyPanel]);
+  }, [handlePrimaryAction, treatmentPanel, intelPanel, shrinePanel, bountyPanel, colosseumPanel, legendPanel, visitorPanel, forgePanel, showRaceEntry, showNavDrawer, bountyHallPanel, bathhousePanel, academyPanel]);
 
         // Mobile Virtual Joystick Touch Handlers
   const handleJoystickTouchStart = (e: React.TouchEvent) => {
@@ -1485,7 +1484,7 @@ const handleEnterBathhouse = useCallback(() => {
 
     animId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animId);
-  }, [visitorPresence]);
+  }, [visitorPresence, movementDiagnosticsEnabled]);
 
   // Fast Travel teleport — Phase 31D: uses verified exterior arrival points
   const handleFastTravel = (loc: InteractiveLocation) => {
@@ -1655,6 +1654,7 @@ const handleEnterBathhouse = useCallback(() => {
   // Postumia's first visit is written by `App.handleRecordKeeperVisit` and by
   // nothing else; there is still exactly one `onRecordKeeperVisit` call site.
   const openCounterKeeperId = (treatmentKeeper ?? intelKeeper ?? shrineKeeper)?.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: record once per counter open; onRecordKeeperVisit is a plain App handler whose identity changes every render.
   useEffect(() => {
     if (!openCounterKeeperId) return;
     const frozen = keeperGreetingRef.current;
