@@ -3,6 +3,7 @@ import { getFateCard, type FateCardRarity } from '../../data/fateCards';
 import { FATECON1_LIVE_EFFECT_KINDS } from '../../utils/fateBonuses';
 import type { FateDraft } from '../../utils/gladiatorFate';
 import { sounds } from '../../audio/soundEffects';
+import { RARITY_BORDER_STYLES, rarityLabel } from '../../utils/rarityMarks';
 
 interface FateDraftModalProps {
   /** The first queued level-up draft: exactly three cards, pick one. */
@@ -72,10 +73,12 @@ export const FateDraftModal: React.FC<FateDraftModalProps> = ({ draft, onChoose 
                 sounds.playClick();
                 onChoose(card.id);
               }}
+              style={{ borderStyle: RARITY_BORDER_STYLES[card.rarity] }}
               className={`fate-draft-card min-h-[48px] p-2 sm:p-3 rounded-xl border bg-neutral-900/80 flex flex-col gap-1 text-left cursor-pointer transition-all hover:border-amber-400 active:scale-95 ${RARITY_STYLES[card.rarity]}`}
             >
-              <span className="text-[10px] sm:text-xs uppercase tracking-wide text-neutral-400">
-                {card.category} · {card.rarity}
+              {/* Rarity as shape + label, never colour alone. */}
+              <span className="text-[10px] sm:text-xs uppercase tracking-wide text-neutral-300">
+                {card.category} · {rarityLabel(card.rarity)}
               </span>
               <span className="font-serif text-sm sm:text-base text-amber-100 leading-tight">
                 {card.name}
