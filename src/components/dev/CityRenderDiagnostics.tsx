@@ -32,6 +32,7 @@ export function CityRenderDiagnostics({ qualityPreset }: { qualityPreset: Qualit
   const [snapshot, setSnapshot] = useState<CityRenderSnapshot | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: qualityPreset is the deliberate reset trigger: never combine samples from two quality tiers.
   useEffect(() => {
     // Never combine samples from two different quality tiers.
     elapsed.current = 0;

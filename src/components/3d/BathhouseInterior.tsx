@@ -624,6 +624,7 @@ export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors
   };
 
   // "Hear the Steam" — the door panel's second action opens the conversation on arrival.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: mount-once arrival action (guarded by rumorsOpenedRef); startTalking reads refs only.
   useEffect(() => {
     if (startWithRumors && !rumorsOpenedRef.current) {
       rumorsOpenedRef.current = true;

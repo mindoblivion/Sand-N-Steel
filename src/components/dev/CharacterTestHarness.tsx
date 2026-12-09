@@ -51,9 +51,7 @@ const harnessOpponent = (): (typeof ALL_OPPONENTS)[number] => {
   return ALL_OPPONENTS.find((o) => o.id === id) ?? ALL_OPPONENTS[0];
 };
 
-export const CharacterTestHarness: React.FC = () => {
-  // Self-guard: belt-and-suspenders so a stale import can never render in prod.
-  if (!import.meta.env.DEV) return null;
+const CharacterTestHarnessInner: React.FC = () => {
 
   const testOpponent = harnessOpponent();
 
@@ -73,7 +71,7 @@ export const CharacterTestHarness: React.FC = () => {
   useEffect(() => {
     if (stage === 'duel') music.play(testOpponent.isBoss ? 'boss_final' : 'arena_combat');
     else music.stop();
-  }, [stage]);
+  }, [stage, testOpponent.isBoss]);
 
   const handleToggleMute = () => {
     const muted = sounds.toggleMute();
@@ -212,5 +210,18 @@ const Row: React.FC<{ label: string; value: string; testId?: string }> = ({ labe
     <span data-testid={testId} className="text-amber-200 font-bold">{value}</span>
   </div>
 );
+
+
+/**
+ * HOOKS-1 — the DEV self-guard lives in this outer component so the inner
+ * harness can call its hooks unconditionally (rules of hooks). Behaviour is
+ * unchanged: in a production build the inner component never mounts, so none
+ * of its hooks or effects run.
+ */
+export const CharacterTestHarness: React.FC = () => {
+  // Self-guard: belt-and-suspenders so a stale import can never render in prod.
+  if (!import.meta.env.DEV) return null;
+  return <CharacterTestHarnessInner />;
+};
 
 export default CharacterTestHarness;

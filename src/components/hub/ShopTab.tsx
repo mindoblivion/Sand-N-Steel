@@ -144,6 +144,7 @@ export const ShopTab: React.FC<ShopTabProps> = ({
   // on screen, and never on a repeat.  `keeperMet` is the frozen reading above
   // and App's handler returns the SAME profile for an id already saved, so a
   // re-render, a second mount or a stale click cannot write the save twice.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: record once per counter mount; keeperMet is the frozen at-open reading and onRecordKeeperVisit changes identity every render.
   React.useEffect(() => {
     if (!keeperId || keeperMet) return;
     onRecordKeeperVisit?.(keeperId);

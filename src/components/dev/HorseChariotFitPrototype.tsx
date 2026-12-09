@@ -136,6 +136,7 @@ const CameraRig: React.FC<{ view: FitView }> = ({ view }) => {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const size = useThree((state) => state.size);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: size.width/size.height are deliberate reframe triggers: camera.aspect is derived from the viewport size.
   useEffect(() => {
     const preset = HORSE_FIT_VIEWS.find((candidate) => candidate.id === view);
     if (!preset) return;
@@ -431,9 +432,7 @@ const CLIP_LABELS: Record<FitClip, string> = {
   Gallop: 'Gallop — supplied clip; legs static (C-8.68A: 0.000° leg rotation) — NOT a gait',
 };
 
-export const HorseChariotFitPrototype: React.FC = () => {
-  // Self-guard: belt-and-suspenders, so a stale import can never render in prod.
-  if (!import.meta.env.DEV) return null;
+const HorseChariotFitPrototypeInner: React.FC = () => {
 
   const [scale, setScale] = useState(HORSE_FIT_SCALE);
   const [view, setView] = useState<FitView>('side');
@@ -790,4 +789,16 @@ export const HorseChariotFitPrototype: React.FC = () => {
       </div>
     </div>
   );
+};
+
+/**
+ * HOOKS-1 — the DEV self-guard lives in this outer component so the inner
+ * harness can call its hooks unconditionally (rules of hooks). Behaviour is
+ * unchanged: in a production build the inner component never mounts, so none
+ * of its hooks or effects run.
+ */
+export const HorseChariotFitPrototype: React.FC = () => {
+  // Self-guard: belt-and-suspenders, so a stale import can never render in prod.
+  if (!import.meta.env.DEV) return null;
+  return <HorseChariotFitPrototypeInner />;
 };

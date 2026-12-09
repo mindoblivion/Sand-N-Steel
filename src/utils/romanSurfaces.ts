@@ -31,6 +31,7 @@ export function useRomanTexture(
 ): THREE.Texture | undefined {
   const key = `${path}|${repeat[0]}x${repeat[1]}|${srgb ? 'srgb' : 'lin'}`;
   const [tex, setTex] = useState<THREE.Texture | undefined>(() => cache.get(key));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: repeat and srgb are folded into key, which is the dependency.
   useEffect(() => {
     const hit = cache.get(key);
     if (hit) { setTex(hit); return; }

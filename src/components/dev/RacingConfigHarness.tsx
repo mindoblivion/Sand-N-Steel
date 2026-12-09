@@ -110,15 +110,14 @@ export const saveHarnessRacingProfile = (profile: PlayerProfile): void => {
   }
 };
 
-export const RacingConfigHarness: React.FC = () => {
-  // Self-guard: belt-and-suspenders so a stale import can never render in prod.
-  if (!import.meta.env.DEV) return null;
+const RacingConfigHarnessInner: React.FC = () => {
 
   const [profile, setProfile] = useState<PlayerProfile>(
     () => loadHarnessRacingProfile() ?? seedProfile(readRacingSeedGold())
   );
 
   // Seed the disposable profile once, so a reload reads it back instead of re-seeding.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: mount-once seed; depending on profile would re-run the storage check on every harness transaction.
   useEffect(() => {
     if (!loadHarnessRacingProfile()) saveHarnessRacingProfile(profile);
   }, []);
@@ -208,4 +207,16 @@ export const RacingConfigHarness: React.FC = () => {
       />
     </div>
   );
+};
+
+/**
+ * HOOKS-1 — the DEV self-guard lives in this outer component so the inner
+ * harness can call its hooks unconditionally (rules of hooks). Behaviour is
+ * unchanged: in a production build the inner component never mounts, so none
+ * of its hooks or effects run.
+ */
+export const RacingConfigHarness: React.FC = () => {
+  // Self-guard: belt-and-suspenders so a stale import can never render in prod.
+  if (!import.meta.env.DEV) return null;
+  return <RacingConfigHarnessInner />;
 };

@@ -737,6 +737,7 @@ const RomanWarriorGLB: React.FC<{
     [fighter.health, fighter.stats.healthMax, fighter.injury],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: clonedScene is a deliberate trigger: fresh marker meshes per model clone, because the attach effect's cleanup disposes the old ones.
   const damageMarkers = useMemo(() => {
     const definitions = [
       { boneName: 'upperarm_l', position: [0.035, 0.075, 0.025] as [number, number, number], scale: [0.055, 0.035, 0.009] as [number, number, number] },
@@ -1954,6 +1955,7 @@ export const GladiatorMesh = React.memo(({
 
   // Reset the failure flag when the model URL changes so a failed model
   // does not force a different valid model onto the procedural fallback.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: modelUrl is the deliberate reset trigger described above.
   useEffect(() => {
     setLoadFailed(false);
   }, [modelUrl]);

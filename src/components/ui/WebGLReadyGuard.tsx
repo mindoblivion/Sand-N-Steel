@@ -28,6 +28,7 @@ export const WebGLReadyGuard: React.FC<WebGLReadyGuardProps> = ({
   const [healthEvent, setHealthEvent] = useState<WebGLHealthEvent | null>(null);
   const [attemptCount, setAttemptCount] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attemptCount is the deliberate retry trigger (handleRetry bumps it to re-run verification).
   useEffect(() => {
     let isMounted = true;
     setSetStage('verifying');
