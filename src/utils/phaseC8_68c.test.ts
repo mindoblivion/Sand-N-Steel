@@ -711,7 +711,8 @@ describe('C-8.68C §F — scope: numbers only, dev only, nothing moved', () => {
     const appElse = main.indexOf('} else {');
     expect(fitIf).toBeGreaterThan(-1);
     expect(appElse).toBeGreaterThan(fitIf);
-    expect(main.slice(appElse)).toContain('<App />');
+    // Normal entry is TitleBootstrap since the title/runtime split (4b5f3142).
+    expect(main.slice(appElse)).toContain('<TitleBootstrap />');
     // The other three gates survive — this is an addition, not a replacement.
     for (const token of ['character', 'chariot', 'racing']) {
       expect(main).toContain(`get('devHarness') === '${token}'`);
