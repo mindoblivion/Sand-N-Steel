@@ -11,6 +11,8 @@ export const AUDIO_CREDIT_LINES: readonly string[] = [
   '"The Final Stand" by Alexander Nakarada (https://creatorchords.com) — Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0) — https://creativecommons.org/licenses/by/4.0/ (also covers the Defeat Cue excerpt)',
   'Desert City — Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/',
   'Tabuk — Kevin MacLeod (incompetech.com) — Licensed under Creative Commons: By Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/',
-  'Roman surface textures (stone, marble, cobblestone, sand) from Poly Haven (polyhaven.com), released under CC0; credited voluntarily.',
+  'Roman surface textures (stone, marble, cobblestone, sand, planks, ashlar) from Poly Haven (polyhaven.com), released under CC0; credited voluntarily.',
+  'Roman surface textures (paving stones, dark marble, brick) created using assets from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal License; credited voluntarily.',
   'KayKit character animations by Kay Lousberg (www.kaylousberg.com), released under CC0; credited voluntarily.',
+  'Keeper voice lines generated with Piper (MIT) from public-domain voices (LibriVox / LJ Speech); credited voluntarily.',
 ];
