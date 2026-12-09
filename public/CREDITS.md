@@ -1,0 +1,36 @@
+# Credits — Sand & Steel
+
+## Music (CC BY 4.0 — attribution required and given)
+
+"The Great Battle" by Alexander Nakarada (https://creatorchords.com)
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+(Also covers the Victory Cue, an edited excerpt of this track.)
+
+"Battle Loop" by Alexander Nakarada (https://creatorchords.com)
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+"The Final Stand" by Alexander Nakarada (https://creatorchords.com)
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+(Also covers the Defeat Cue, an edited excerpt of this track.)
+
+Desert City — Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+Tabuk — Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+All tracks edited (trimmed / loop-crossfaded) for in-game use.
+
+## Voluntary credits (CC0)
+
+Roman surface textures (stone, marble, cobblestone, sand) from Poly Haven
+(polyhaven.com), released under CC0.
+KayKit character animations by Kay Lousberg (www.kaylousberg.com),
+released under CC0.
+
+Full ledger: docs/license-ledger.md in the source repository.
