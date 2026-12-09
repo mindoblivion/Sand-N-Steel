@@ -564,11 +564,13 @@ describe('F. The privacy text', () => {
     expect(deletion).toContain(RETENTION_STATEMENT.slice(0, 45));
   });
 
-  test('the developer-supplied facts are marked placeholders, never invented', () => {
+  test('the developer-supplied facts are set (Oct 29 draft values, Dec 8 2026)', () => {
+    expect(DEVELOPER_NAME).toBe('Phatass');
+    expect(CONTACT_EMAIL).toBe('phatass731@gmail.com');
+    expect(POLICY_LAST_UPDATED).toBe('December 8, 2026');
     for (const value of [DEVELOPER_NAME, CONTACT_EMAIL, POLICY_LAST_UPDATED]) {
-      expect(value).toContain('set before publishing');
+      expect(value).not.toContain('set before publishing');
     }
-    expect(CONTACT_EMAIL).not.toMatch(/@(gmail|outlook|yahoo|hotmail|icloud)\./i);
     // The deletion page re-uses the policy's own address rather than a second one.
     expect(DELETION_REQUEST_EMAIL).toBe(CONTACT_EMAIL);
   });

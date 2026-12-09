@@ -316,6 +316,9 @@ describe('§P — the duel state never reaches a save', () => {
 
     expect(naming.sort()).toEqual(
       [
+        // KAYKIT-2/3 — the mesh reads the field to pick a donor clip/cue;
+        // it never writes fighter state or a save.
+        'src/components/3d/GladiatorMesh.tsx',
         'src/components/duel/DuelScene.tsx',
         'src/components/ui/TurnActionPanel.tsx',
         'src/types/game.ts',
