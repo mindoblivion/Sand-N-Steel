@@ -1,5 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import type { Keeper } from '../../data/keepers';
+import { keeperVoiceKindForVisit, playKeeperVoice, stopKeeperVoice } from '../../audio/keeperVoice';
+
+/** Per-keeper visit counter this session, so repeat/state lines rotate. */
+const voiceVisits = new Map<string, number>();
 
 interface KeeperPlateProps {
   keeper: Keeper;
@@ -27,7 +31,20 @@ function initialsOf(name: string): string {
     .join('');
 }
 
-export const KeeperPlate: React.FC<KeeperPlateProps> = ({ keeper, line }) => (
+export const KeeperPlate: React.FC<KeeperPlateProps> = ({ keeper, line }) => {
+  // Piper voice: speak on plate open, stop on close. First-visit line means
+  // first meeting; later visits rotate repeat/state. Mute/volume/disable are
+  // respected inside playKeeperVoice via the settings record.
+  useEffect(() => {
+    const metBefore = line !== keeper.firstVisitLine;
+    const visits = (voiceVisits.get(keeper.id) ?? 0) + 1;
+    voiceVisits.set(keeper.id, visits);
+    playKeeperVoice(keeper.id, keeperVoiceKindForVisit(metBefore, visits));
+    return () => stopKeeperVoice();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keeper.id]);
+
+  return (
   <div
     data-keeper={keeper.id}
     className="bg-neutral-900/80 border border-amber-700/40 rounded-3xl p-4 sm:p-5 shadow-lg flex items-start gap-4"
@@ -50,4 +67,5 @@ export const KeeperPlate: React.FC<KeeperPlateProps> = ({ keeper, line }) => (
       </p>
     </div>
   </div>
-);
+  );
+};
