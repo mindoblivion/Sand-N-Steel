@@ -90,3 +90,18 @@ change affects what is collected, it will be said here in plain words rather
 than buried in a revision.
 
 Questions, or a request about your data: write to phatass731@gmail.com.
+
+<!-- CRASHLYTICS DELTA — do not publish until the VITE_CRASHLYTICS=1 build
+     ships; then insert the paragraph below under "What we collect", soften
+     "No analytics... nothing reports on how you play" to exclude crash
+     reports, and mirror the same text in src/data/privacyPolicy.ts and the
+     hosted page in the same change. Until then collection is disabled in
+     the Android manifest and the current text is the true one.
+
+     "If the game crashes, a crash report is sent to Google Firebase
+     Crashlytics: the technical stack trace, the state of the app and basic
+     device details at the moment of the crash, and a random installation
+     ID Crashlytics assigns to this copy of the game. It never includes
+     your gladiator, your save, your name or your email, and it is used
+     only to find and fix crashes."
+-->

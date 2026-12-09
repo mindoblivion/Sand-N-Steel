@@ -65,6 +65,9 @@ export type CameraDistance = 'near' | 'standard' | 'far';
 
 /** Full / Reduced / Off — the same three steps for motion and for camera shake. */
 export type ScreenMotion = 'full' | 'reduced' | 'off';
+
+/** Standard / Large / Extra large — root font-size steps (accessibility). */
+export type TextScale = 'standard' | 'large' | 'xl';
 export type CameraShake = 'full' | 'reduced' | 'off';
 
 export interface Settings {
@@ -106,6 +109,8 @@ export interface Settings {
   cameraShake: CameraShake;
   /** Enhanced colour (the grading pass's consumer). */
   enhancedColor: boolean;
+  /** Text size step; applied to the document root font-size. */
+  textScale: TextScale;
 }
 
 export const QUALITY_PRESETS: readonly QualityPreset[] = ['cinematic', 'balanced', 'swift'];
@@ -152,6 +157,7 @@ export const BRIGHTNESS_LEVELS: readonly Brightness[] = ['dim', 'standard', 'bri
 export const CAMERA_DISTANCES: readonly CameraDistance[] = ['near', 'standard', 'far'];
 export const SCREEN_MOTION_LEVELS: readonly ScreenMotion[] = ['full', 'reduced', 'off'];
 export const CAMERA_SHAKE_LEVELS: readonly CameraShake[] = ['full', 'reduced', 'off'];
+export const TEXT_SCALES: readonly TextScale[] = ['standard', 'large', 'xl'];
 
 /** The design's defaults.  `screenMotion` is absent, and stays absent. */
 export const DEFAULT_SETTINGS: Settings = {
@@ -170,6 +176,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   cameraShake: 'reduced',
   enhancedColor: false,
+  textScale: 'standard',
 };
 
 /** Volume bounds, shared by the sliders and the resolver. */
@@ -267,6 +274,7 @@ export function resolveSettings(
     vibration: bool(record.vibration, DEFAULT_SETTINGS.vibration),
     cameraShake: oneOf(record.cameraShake, CAMERA_SHAKE_LEVELS, DEFAULT_SETTINGS.cameraShake),
     enhancedColor: bool(record.enhancedColor, DEFAULT_SETTINGS.enhancedColor),
+    textScale: oneOf(record.textScale, TEXT_SCALES, DEFAULT_SETTINGS.textScale),
   };
 
   // Screen motion: only a value the design names is carried.  Absence stays absent
@@ -335,6 +343,7 @@ export function saveSettings(settings: Settings): Settings {
     console.error('Failed to save settings:', e);
   }
   cache = resolved;
+  applyTextScale(resolved);
   notify();
   return resolved;
 }
@@ -355,7 +364,10 @@ function notify(): void {
  * write, so a scene's frame loop can read it without touching React state.
  */
 export function getSettings(): Settings {
-  if (!cache) cache = loadSettings();
+  if (!cache) {
+    cache = loadSettings();
+    applyTextScale(cache);
+  }
   return cache;
 }
 
@@ -519,4 +531,36 @@ export function getCameraShakeMultiplier(settings: Settings, prefersReducedMotio
   const motion = getEffectiveScreenMotion(settings, prefersReducedMotion);
   const motionCap = motion === 'reduced' || motion === 'off' ? 0.4 : 1;
   return Math.min(shake, motionCap);
+}
+// ─────────────────────────────────────────────────────────────────────────────
+// Text size (accessibility, Dec 9 2026)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Root font-size factor per step. Tailwind spacing/type are rem-based, so
+ *  scaling the root scales the UI text and its containers together. */
+export const TEXT_SCALE_FACTORS: Record<TextScale, number> = {
+  standard: 1,
+  large: 1.125,
+  xl: 1.25,
+};
+
+export function getTextScaleFactor(settings: Settings): number {
+  return TEXT_SCALE_FACTORS[settings.textScale] ?? 1;
+}
+
+/**
+ * Apply the text-size step to the document root. `root` is injectable for
+ * the suite; in the browser it defaults to <html>. No-ops without a DOM.
+ * Standard restores the browser default (no inline size) so the shipped
+ * layout is byte-for-byte the old one until the player opts in.
+ */
+export function applyTextScale(
+  settings: Settings,
+  root?: { style: { fontSize: string }; setAttribute: (n: string, v: string) => void },
+): void {
+  const el = root ?? (typeof document !== 'undefined' ? document.documentElement : undefined);
+  if (!el) return;
+  const factor = getTextScaleFactor(settings);
+  el.style.fontSize = factor === 1 ? '' : `${16 * factor}px`;
+  el.setAttribute('data-text-scale', settings.textScale);
 }

@@ -6,6 +6,13 @@ licenses only (CC0, CC BY, MIT, Apache-2.0, BSD, OFL, public domain). Never
 CC BY-NC/ND, personal-use-only, or GPL code in the shipped game. Build-time-only
 tools are recorded separately and must never appear in `dist/` or the AAB.
 
+## CRASHLYTICS-1 (Dec 9 2026)
+
+| Piece | Source | License | Attribution / NOTICE | Where used |
+|---|---|---|---|---|
+| @capacitor-firebase/crashlytics 8.7.0 (Capawesome) | npm | Apache-2.0 | Apache-2.0 license retained here | Runtime (native Android only, gated off by default): `src/services/crashReporting.ts` |
+| com.google.firebase:firebase-crashlytics 20.0.3 + crashlytics-gradle 2.9.9 | Google Maven (plugin default) | Apache-2.0 (Google APIs ToS for the service) | — | Native Android crash reporting; free Firebase tier, no card |
+
 ## KAYKIT-1 (Dec 8 2026)
 
 | Piece | Source | License | Attribution / NOTICE | Where used |

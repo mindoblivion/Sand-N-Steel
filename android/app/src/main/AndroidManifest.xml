@@ -20,6 +20,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Crashlytics collection is OFF at install; src/services/crashReporting.ts
+             turns it on only in a VITE_CRASHLYTICS=1 native Android build.
+             Without this, the SDK would auto-collect as soon as
+             google-services.json lands, flag or no flag. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

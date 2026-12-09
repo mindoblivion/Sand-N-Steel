@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import { dismissBootShell } from './utils/bootShell';
 import { resolvePublicPage } from './components/legal/publicPages';
+import { startCrashReporting } from './services/crashReporting';
 
 // START-1 — mount the app into #root and hand the inline boot shell over to React.
 //
@@ -239,6 +240,10 @@ if (useAnimationInventoryHarness) {
     );
   });
 }
+
+// Crash reporting (native Android release builds only; see crashReporting.ts
+// for the two gates). Fire-and-forget, never blocks boot.
+startCrashReporting();
 
 // Offline support (store-quality requirement). The service worker caches the app
 // shell and serves the designed /offline.html when the shell cannot be reached, so

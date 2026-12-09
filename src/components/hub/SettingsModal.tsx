@@ -20,6 +20,7 @@ import {
   Gauge,
   FileText,
   Waves,
+  Type,
 } from 'lucide-react';
 import { CLOSE_BUTTON_CLASS } from '../ui/controlStyles';
 import { sounds } from '../../audio/soundEffects';
@@ -30,6 +31,7 @@ import type {
   QualityPreset,
   ScreenMotion,
   Settings as SettingsRecord,
+  TextScale,
 } from '../../services/settings';
 import { useSettings } from '../../hooks/useSettings';
 // Day/Night T1/T2 — the Lighting row REPORTS the day's phase instead of choosing a
@@ -699,18 +701,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {category === 'accessibility' && (
-              /* C-2 — `auto` is the default state, so choosing it drops the field and
-                 the device's own setting governs again. */
-              <ChoiceRow
-                label="Screen Motion"
-                description="Auto follows your device's motion setting. Full plays every animation; Reduced tones them down."
-                icon={<Waves className="w-5 h-5" />}
-                options={screenMotionOptions}
-                value={settings.screenMotion ?? 'auto'}
-                onChange={(screenMotion) =>
-                  set({ screenMotion: screenMotion === 'auto' ? undefined : screenMotion })
-                }
-              />
+              <>
+                {/* C-2 — `auto` is the default state, so choosing it drops the field and
+                   the device's own setting governs again. */}
+                <ChoiceRow
+                  label="Screen Motion"
+                  description="Auto follows your device's motion setting. Full plays every animation; Reduced tones them down."
+                  icon={<Waves className="w-5 h-5" />}
+                  options={screenMotionOptions}
+                  value={settings.screenMotion ?? 'auto'}
+                  onChange={(screenMotion) =>
+                    set({ screenMotion: screenMotion === 'auto' ? undefined : screenMotion })
+                  }
+                />
+                <ChoiceRow
+                  label="Text Size"
+                  description="Scales interface text. Standard is the shipped size; Large and Extra large grow every label and button."
+                  icon={<Type className="w-5 h-5" />}
+                  options={[
+                    { value: 'standard' as TextScale, label: 'Standard' },
+                    { value: 'large' as TextScale, label: 'Large' },
+                    { value: 'xl' as TextScale, label: 'Extra large' },
+                  ]}
+                  value={settings.textScale}
+                  onChange={(textScale) => set({ textScale })}
+                />
+                <RowCard>
+                  <RowLabel
+                    label="Rarity marks"
+                    description="Fate-card rarity always shows a shape and label (○ common, ● uncommon, ◆ rare, ★ epic, ♛ legendary) beside its colour, so tiers never depend on colour alone."
+                    icon={<Accessibility className="w-5 h-5" />}
+                  />
+                </RowCard>
+              </>
             )}
           </div>
         </div>

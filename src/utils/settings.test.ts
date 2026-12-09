@@ -105,6 +105,7 @@ describe('A. resolveSettings — pure and total', () => {
       vibration: true,
       cameraShake: 'reduced',
       enhancedColor: false,
+      textScale: 'standard',
     });
     expect(MUSIC_VOLUME_DEFAULT).toBe(0.8);
   });
