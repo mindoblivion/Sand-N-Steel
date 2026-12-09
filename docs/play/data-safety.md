@@ -49,3 +49,16 @@ targetSdk 36, versionCode 1, versionName 1.0.
   runs the questionnaire in Console.
 - **News / health / financial / government app:** No.
 - **App access for reviewers:** Play as Guest, no credentials needed.
+
+## Crashlytics delta (apply when VITE_CRASHLYTICS=1 ships)
+
+Firebase Crashlytics (native Android only) adds, collected automatically at
+crash time: stack traces, relevant app state, device metadata, and the
+Crashlytics installation UUID (Firebase Play data-disclosure page).
+Data safety answers to add: **App info and performance → Crash logs +
+Diagnostics** and **Device or other IDs → Device or other IDs** — collected,
+not shared, required (no per-player opt-out), purpose app functionality /
+analytics, encrypted in transit. No user ID is set and no save data is sent.
+Until the flag ships, collection is disabled in the manifest
+(`firebase_crashlytics_collection_enabled=false`) and these rows stay OUT
+of the form.
