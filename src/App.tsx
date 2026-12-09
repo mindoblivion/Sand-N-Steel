@@ -545,7 +545,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     const saved = loadSavedProfile();
     if (saved) setProfile(saved);
     if (wasStoredSaveQuarantined()) setSaveQuarantineNotice(true);
-  }, []);
+  }, [initialProfile, initialScreen]);
 
 
   // C-8.70B §SET-1 — the sound settings, applied to the engines on boot and on
@@ -572,6 +572,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
    * hidden the root carries it and every motion utility freezes, the title screen's
    * own `visibilitychange` precedent taken app-wide.
    */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resolveMotionAttribute reads only settings.screenMotion, which is the dependency.
   useEffect(() => {
     const root = document.documentElement;
     const motion = resolveMotionAttribute(settings);
@@ -953,6 +954,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
   };
 
   // Bootstrap account/settings entry points hand off here after loading the runtime.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: one-shot handoff; the handlers are plain functions whose identity changes every render, so depending on them would re-fire sign-in/settings.
   useEffect(() => {
     if (!initialTitleAction) return;
     if (initialTitleAction === 'settings') handleOpenSettings();
