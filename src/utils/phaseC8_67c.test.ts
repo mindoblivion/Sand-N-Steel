@@ -798,7 +798,8 @@ describe('C-8.67C §E — the dev-only harness is isolated from the real save', 
     expect(characterImport).toBeLessThan(chariotIf);
     expect(chariotIf).toBeLessThan(racingIf);
     expect(racingIf).toBeLessThan(appElse);
-    expect(MAIN.slice(appElse)).toContain('<App />');
+    // Normal entry is TitleBootstrap since the title/runtime split (4b5f3142).
+    expect(MAIN.slice(appElse)).toContain('<TitleBootstrap />');
     // The app's own routing never names a harness.
     for (const source of [APP, GEAR_TAB, HUB, SECTION]) {
       expect(source).not.toContain('RacingConfigHarness');

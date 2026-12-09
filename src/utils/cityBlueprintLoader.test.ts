@@ -327,6 +327,8 @@ describe('City Blueprint 500x500 Steps 1-3 Loader', () => {
     const appElse = main.indexOf('} else {');
     expect(blueprintIf).toBeGreaterThan(-1);
     expect(appElse).toBeGreaterThan(blueprintIf);
-    expect(main.slice(appElse)).toContain('<App />');
+    // Normal entry is TitleBootstrap since the title/runtime split (4b5f3142);
+    // it loads App only after a title action.
+    expect(main.slice(appElse)).toContain('<TitleBootstrap />');
   });
 });

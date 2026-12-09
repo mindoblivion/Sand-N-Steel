@@ -284,8 +284,9 @@ describe('C-8.66D §A — neither harness can mount in a production build', () =
     expect(characterImport).toBeLessThan(chariotIf);
     expect(chariotIf).toBeLessThan(chariotImport);
     expect(chariotImport).toBeLessThan(appElse);
-    // The production path is the fallback branch, and it is still the normal app.
-    expect(mainSrc.slice(appElse)).toContain('<App />');
+    // The production path is the fallback branch: TitleBootstrap since the
+    // title/runtime split (4b5f3142), loading App only after a title action.
+    expect(mainSrc.slice(appElse)).toContain('<TitleBootstrap />');
 
     // One dynamic import each, and no static import anywhere in the entry point:
     // a static one would put a dev harness in the main chunk of every build.
