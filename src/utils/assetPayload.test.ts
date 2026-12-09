@@ -12,6 +12,11 @@
  * public pin to 39,250,000: authorized CC0 surface sets add 237,900 bytes
  * (recon cap 2MB) plus public/CREDITS.md; measured shipping public after
  * the slice is ~39.14MB. The GLB/models pins do not move.
+ * OPT-SWEEP + GLTF-TRANSFORM (Dec 9 2026) tightens all three pins:
+ * dead artwork/icon-source pruned from shipping, backdrop/icon PNGs
+ * oxipng/sharp-optimized, static-tail GLBs re-optimized (29 files).
+ * Measured at landing: public 35,450,342 / GLBs 17,828,784 /
+ * models 16,662,280.
  *
  * Run with: bun test src/utils/assetPayload.test.ts
  */
@@ -69,14 +74,14 @@ describe('COMPRESSION-1B shipping payload pins', () => {
 
   test('shipping GLBs stay within the 1B pin', () => {
     expect(payload.glbCount).toBeGreaterThan(0);
-    expect(payload.glbBytes).toBeLessThanOrEqual(18_200_000);
+    expect(payload.glbBytes).toBeLessThanOrEqual(17_950_000);
   });
 
   test('shipping public/ stays within the 1B pin', () => {
-    expect(payload.publicBytes).toBeLessThanOrEqual(39_250_000);
+    expect(payload.publicBytes).toBeLessThanOrEqual(35_600_000);
   });
 
   test('public/models/ stays within the 1B pin', () => {
-    expect(payload.modelsBytes).toBeLessThanOrEqual(16_950_000);
+    expect(payload.modelsBytes).toBeLessThanOrEqual(16_800_000);
   });
 });
