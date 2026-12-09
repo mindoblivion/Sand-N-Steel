@@ -94,6 +94,8 @@ export interface Settings {
   crowdVolume: number;
   /** All sound off — persisted, unlike the session-only flag it replaces. */
   muted: boolean;
+  /** Keeper voice lines (Piper pack). Default on; off silences voice only. */
+  keeperVoice: boolean;
   /** Lefty Mode: weapon in the left hand. */
   lefty: boolean;
   /** Hold-and-drag orbit speed, 1…10 (5 = the shipped feel). */
@@ -171,6 +173,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sfxVolume: 1.0,
   crowdVolume: 1.0,
   muted: false,
+  keeperVoice: true,
   lefty: false,
   cameraSensitivity: 5,
   vibration: true,
@@ -262,6 +265,7 @@ export function resolveSettings(
     sfxVolume: clampedNumber(record.sfxVolume, DEFAULT_SETTINGS.sfxVolume, VOLUME_MIN, VOLUME_MAX),
     crowdVolume: clampedNumber(record.crowdVolume, DEFAULT_SETTINGS.crowdVolume, VOLUME_MIN, VOLUME_MAX),
     muted: bool(record.muted, DEFAULT_SETTINGS.muted),
+    keeperVoice: bool(record.keeperVoice, DEFAULT_SETTINGS.keeperVoice),
     lefty: 'lefty' in record ? bool(record.lefty, legacyLefty) : legacyLefty,
     cameraSensitivity: Math.round(
       clampedNumber(
