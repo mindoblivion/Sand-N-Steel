@@ -63,3 +63,11 @@ Poly Haven API at download; license CC0 verified at polyhaven.com/license.
 | Marble 01 (marble-*.webp) | polyhaven.com/a/marble_01 | CC0 | Optional; credited voluntarily | Imperial-box platform (`ColosseumInterior.tsx`) |
 | Cobblestone Floor 01 (cobble-*.webp) | polyhaven.com/a/cobblestone_floor_01 | CC0 | Optional; credited voluntarily | City street slabs (`RomanStreetPavement.tsx`) |
 | Coast Sand 01 (sand-*.webp) | polyhaven.com/a/coast_sand_01 | CC0 | Optional; credited voluntarily | Colosseum arena sand (`ColosseumInterior.tsx`) |
+
+## OPT-SWEEP / GLTF-TRANSFORM (Dec 9 2026)
+
+| Piece | Source | License | Attribution / NOTICE | Where used |
+|---|---|---|---|---|
+| @gltf-transform/cli 4.5.1 | npm (build tool, `~/workspace/tools/gltf-transform/`) | MIT | MIT notice retained here | Build-time only: static-tail GLB optimize pass (29 files, Dec 9 2026); never shipped in dist/AAB |
+| lucide-react 0.475.0 (Lucide icons) | npm (runtime dependency) | ISC | ISC notice retained here; **Walter approved Lucide ISC Dec 9 2026** (Lucide only — not a general ISC/MPL/0BSD ruling) | Runtime UI icons (named imports, tree-shaken) |
+| oxipng 9.1.5 | Rust CLI (build tool) | MIT | MIT notice retained here | Build-time only: lossless PNG optimization of backdrop art |
