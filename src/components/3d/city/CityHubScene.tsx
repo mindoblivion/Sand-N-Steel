@@ -141,6 +141,7 @@ import { getKeeperForBuilding, nightClerkLine, resolveSeenKeepers, selectOrigoLi
 import { keeperStateLineFor } from '../../../utils/keeperStateLines';
 import type { Keeper } from '../../../data/keepers';
 import { KeeperPlate } from '../../hub/KeeperPlate';
+import { KeeperErrandCard } from '../../hub/KeeperErrandCard';
 // STORY-4b — the Bounty Hall's board panel. It owns the ladder's reading, the
 // printed rules and the keeper's plate; this scene only raises it and hands the
 // chosen row to `onEnterDuel`, exactly as the treatment/shrine panels work.
@@ -2232,6 +2233,7 @@ const handleEnterBathhouse = useCallback(() => {
           {treatmentKeeper && (
             <div className="mb-3">
               <KeeperPlate keeper={treatmentKeeper} line={keeperLineFor(treatmentKeeper)} />
+              <KeeperErrandCard keeper={treatmentKeeper} profile={playerProfile} />
             </div>
           )}
           <div className="flex justify-between items-start gap-3">
@@ -2330,6 +2332,7 @@ const handleEnterBathhouse = useCallback(() => {
           {intelKeeper && (
             <div className="mb-3">
               <KeeperPlate keeper={intelKeeper} line={keeperLineFor(intelKeeper)} />
+              <KeeperErrandCard keeper={intelKeeper} profile={playerProfile} />
             </div>
           )}
           <div className="flex justify-between items-start gap-3">
@@ -2478,6 +2481,7 @@ const handleEnterBathhouse = useCallback(() => {
           {shrineKeeper && (
             <div className="mb-3">
               <KeeperPlate keeper={shrineKeeper} line={keeperLineFor(shrineKeeper)} />
+              <KeeperErrandCard keeper={shrineKeeper} profile={playerProfile} />
             </div>
           )}
           <div className="flex justify-between items-start gap-3">
