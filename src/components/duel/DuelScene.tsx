@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PlayerProfile, OpponentConfig, FighterState, DuelStatistics, DamageNumber, BoutMode, WeaponType } from '../../types/game';
 import { DuelArena } from '../3d/DuelArena';
 import { ArenaHazards3D } from '../3d/ArenaHazards3D';
-import { findNearbyHazard, triggerHazardEffect } from '../../utils/arenaHazards';
+import { planHazardHit } from '../../utils/arenaHazards';
 import { GladiatorMesh, type ImpactState } from '../3d/GladiatorMesh';
 import { ImpactParticles, type ImpactParticlesHandle } from '../3d/ImpactParticles';
 import { CombatHUD } from '../ui/CombatHUD';
@@ -97,6 +97,7 @@ import {
 // turn is handed over.
 import {
   STAGGER_TURNS_ON_LAND,
+  isCorneredKnockback,
   isStaggered,
   knockbackPositionZ,
   shouldStaggerHit,
@@ -104,12 +105,12 @@ import {
 // COMBAT-3 — regulars announce their power: the pure rule (see
 // `src/utils/regularTelegraph.ts`), read here where the ladder's chosen power
 // is announced instead of thrown silently.
-import { shouldAnnounceRegularPower } from '../../utils/regularTelegraph';
+import { regularTelegraphLogLine, shouldAnnounceRegularPower } from '../../utils/regularTelegraph';
 // REGULARS-1 — named regulars fight distinctly: the pure hook (see
 // `src/utils/regularBehavior.ts`), read here where the ladder's chosen
 // action is adjusted before the telegraph overrides.
 import { applyRegularBehavior, type OpponentLastAction } from '../../utils/regularBehavior';
-import { applyAISituationalRead } from '../../utils/aiSituational';
+import { affordableAIAction, applyAISituationalRead } from '../../utils/aiSituational';
 // TIER-8 — the Second Rising's predicate and rise HP: pure, so the rise
 // branch and the tests call the SAME function.
 import { secondRisingHealth, shouldSecondRise } from '../../utils/secondRising';
@@ -1966,7 +1967,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
           }));
         }
         // CH-3a event stage — First Palm of the Crowd adds its hype to a taunt.
-        const tauntHype = 20 + applyPalmaEvent(playerMods.block, 'taunt').hypeAdd;
+        const tauntHype = 20 + applyPalmaEvent(attackerMods.block, 'taunt').hypeAdd;
         // PHASE2-FATECON-1 — Showman multiplies a PLAYER-caused hype gain
         // (×1.08 per stack); an opponent's taunt is unmultiplied, and the log
         // and banner print the amount actually awarded.
@@ -2045,7 +2046,11 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
               ).name} circles to the flank!`
             : isCounterWindup
               ? `${attacker.name} reads your opening and prepares a counterattack!`
-              : `${attacker.name} winds up a devastating overhead smash!`,
+              : opponent.isBoss === true
+                ? `${attacker.name} winds up a devastating overhead smash!`
+                : // COMBAT-POLISH — a regular's heavy is a power attack, not a
+                  // boss smash; the line names the guaranteed answers.
+                  regularTelegraphLogLine(attacker.name),
           'opponent',
         );
         spawnDamageText(isCounterWindup ? '\u26A0 COUNTER!' : '\u26A0 HEAVY!', 'crit', attacker.position);
@@ -2284,7 +2289,12 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
           setOpp((prev) => ({
             ...prev,
             action: isQuick ? 'attack_light' : 'attack_heavy',
-            stamina: Math.max(0, prev.stamina - staminaCost),
+            // COMBAT-AUDIT — the fair-range rule is symmetric: an opponent
+            // swing that falls short (a telegraphed heavy answered by a
+            // retreat) spends no stamina, exactly as the player's does.
+            stamina: dist > effectiveRange
+              ? prev.stamina
+              : Math.max(0, prev.stamina - staminaCost),
           }));
         }
 
@@ -2534,7 +2544,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
               attackerMods,
               isBlocked,
             );
-            // CH-3a damage stage — attacker damageDealtMult ÷ defender
+            // CH-3a damage stage — attacker damageDealtMult × defender
             // damageTakenMult, with every condition (health thresholds, the boss
             // flag, attack type, Mirror Drill's ledger, Spearman's Ground's
             // distance bands) evaluated at this call site.
@@ -2597,8 +2607,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
             // PHASE2-FATECON-2 — Shield Savant: the damage the player TAKES
             // is reduced post-formula (0.98 per stack), Riposte-style,
             // after the formula returns and after block mitigation — never
-            // inside the traitMult chain, whose denominator would invert
-            // it (brief §2). The reduction rides on `rawDamage` itself, so
+            // inside the traitMult chain (brief §2). The reduction rides on `rawDamage` itself, so
             // the fight-ended read, the logs, the HP write and the
             // statistics all see the damage that actually landed. Only
             // blows at the player are reduced; the player's own blows keep
@@ -2623,9 +2632,26 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
               ) * (!isActorPlayer ? fateBonuses.damageTakenMultiplier : 1),
             );
 
+            // COMBAT-POLISH — the arena-hazard rider on a landed power
+            // attack, planned here (knockback destination when shoved, no
+            // hazard on an already-killing blow) so its damage folds into
+            // the fight-ended read, the HP/stamina write and the stats
+            // below as part of THIS blow. Standard hazard geometry is
+            // currently unreachable in a duel (see arenaHazards.ts), so
+            // this is null in live play until that design call is made.
+            const hazardHit = planHazardHit({
+              isPowerAttack: actionType === 'power_attack',
+              isShoved: shouldStagger,
+              defender,
+              attackerZ: attacker.position[2],
+              rawDamage,
+            });
+            const hazardDamage = hazardHit?.damage ?? 0;
+            const hazardStaminaDrain = hazardHit?.staminaDrain ?? 0;
+
             // CF-5 — the same subtraction the damage branch below applies, read
             // here so the resolution hold can know the fight ended on this blow.
-            fightEnded = defender.health - rawDamage <= 0;
+            fightEnded = defender.health - rawDamage - hazardDamage <= 0;
 
             // CF-4 — the impact point and the cone's axis for this landed blow.
             // The fighters only ever separate along Z, so the axis is the sign of
@@ -2761,34 +2787,19 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
               }
             }
 
-            // Arena Environmental Hazard interaction check on power attacks or nearby hazards
-            if (actionType === 'power_attack') {
-              const hazard = findNearbyHazard(defender.position);
-              if (hazard) {
-                const hazardRes = triggerHazardEffect(defender, hazard, true);
-                if (isActorPlayer) {
-                  setOpp((prev) => ({
-                    ...prev,
-                    health: hazardRes.updatedTarget.health,
-                    stamina: hazardRes.updatedTarget.stamina,
-                  }));
-                } else {
-                  setPlayer((prev) => ({
-                    ...prev,
-                    health: hazardRes.updatedTarget.health,
-                    stamina: hazardRes.updatedTarget.stamina,
-                  }));
-                }
-                addLog(hazardRes.logMessage, 'system');
-                spawnDamageText(`-${hazardRes.damage} HAZARD!`, 'crit', defender.position);
-                impactParticlesRef.current?.burst('spark', [defender.position[0], defender.position[1] + 1.2, defender.position[2]]);
-              }
+            // COMBAT-POLISH — hazard rider presentation only; its damage and
+            // stamina drain are applied inside the blow's own write below
+            // (no stale-snapshot absolute write clobbering a block gain).
+            if (hazardHit) {
+              addLog(hazardHit.logMessage, 'system');
+              spawnDamageText(`-${hazardHit.damage} HAZARD!`, 'crit', hazardHit.checkPosition);
+              impactParticlesRef.current?.burst('spark', [hazardHit.checkPosition[0], hazardHit.checkPosition[1] + 1.2, hazardHit.checkPosition[2]]);
             }
 
             // Track stats
             if (isActorPlayer) {
               statsRef.current.hitsLanded += 1;
-              statsRef.current.damageDealt += rawDamage;
+              statsRef.current.damageDealt += rawDamage + hazardDamage;
               // CH-3a event stage — First Palm of the Crowd adds its hype to a
               // crit (taunts and crits only, per its own descriptor).
               const critHype = applyPalmaEvent(playerMods.block, 'crit').hypeAdd;
@@ -2796,12 +2807,12 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
               const fateHitHype = Math.round((isCrit ? 18 + critHype : 8) * fateBonuses.crowdHypeMultiplier);
               updateCrowdHype((prev) => Math.min(100, prev + fateHitHype));
             } else {
-              statsRef.current.damageTaken += rawDamage;
+              statsRef.current.damageTaken += rawDamage + hazardDamage;
               // Slice C-D — the class of the blow that landed, for the defeat
               // breakdown (the SAME point that records the damage; no new count
               // of the player's own attacks, which stays D-5's counter).
               if (isQuick) damageTakenByClassRef.current.quick += rawDamage;
-              else damageTakenByClassRef.current.power += rawDamage;
+              else damageTakenByClassRef.current.power += rawDamage + hazardDamage;
               // …and the signature mechanic, when THIS resolution was its landing.
               if (isTelegraphedHeavy || isCounterAttack) mechanicLandingsRef.current += 1;
             }
@@ -2843,10 +2854,15 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
             // Apply HP damage to defender + combo tracking (C-9)
             if (isActorPlayer) {
               setOpp((prev) => {
-                const nextHp = Math.max(0, prev.health - rawDamage);
+                const nextHp = Math.max(0, prev.health - rawDamage - hazardDamage);
                 return {
                   ...prev,
                   health: nextHp,
+                  // COMBAT-POLISH — hazard stamina drain rides this write,
+                  // so a same-blow block stamina gain (queued above) stands.
+                  ...(hazardStaminaDrain > 0
+                    ? { stamina: Math.max(0, prev.stamina - hazardStaminaDrain) }
+                    : {}),
                   action: nextHp <= 0 ? 'death' : 'hit',
                   hitFlashTimer: 0.3,
                   // CH-3a — the FIRST hit of a type resolved at full damage, so
@@ -2881,10 +2897,15 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
             } else {
               // Opponent damaged the player → reset player's combo.
               setPlayer((prev) => {
-                const nextHp = Math.max(0, prev.health - rawDamage);
+                const nextHp = Math.max(0, prev.health - rawDamage - hazardDamage);
                 return {
                   ...prev,
                   health: nextHp,
+                  // COMBAT-POLISH — hazard stamina drain rides this write,
+                  // so a same-blow block stamina gain (queued above) stands.
+                  ...(hazardStaminaDrain > 0
+                    ? { stamina: Math.max(0, prev.stamina - hazardStaminaDrain) }
+                    : {}),
                   action: nextHp <= 0 ? 'death' : 'hit',
                   hitFlashTimer: 0.3,
                   // CH-3a — Mirror Drill's ledger (see the setOpp branch above).
@@ -2911,8 +2932,16 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
             // one log line. A killing blow staggers nothing — `fightEnded` was
             // read on this blow, before the twin blades below.
             if (shouldStagger && !fightEnded) {
-              addLog(`${defender.name} is STAGGERED — reeling from the blow!`, 'system');
-              spawnDamageText('STAGGERED!', 'crit', defender.position);
+              // COMBAT-POLISH — say whether the knockback had room to read:
+              // driven back a full step, or pinned where the clamps ate it.
+              const pinned = isCorneredKnockback(attacker.position[2], defender.position[2]);
+              addLog(
+                pinned
+                  ? `${defender.name} is STAGGERED — pinned against the arena's edge, nowhere to reel!`
+                  : `${defender.name} is STAGGERED — driven back, reeling from the blow!`,
+                'system',
+              );
+              spawnDamageText(pinned ? 'STAGGERED — PINNED!' : 'STAGGERED!', 'crit', defender.position);
             }
 
             // ── CH-3b — TWIN FANGS (dimachaerus) ─────────────────────────────
@@ -2941,7 +2970,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
                 );
 
                 // CF-5 — the second blade can be the killing blow.
-                fightEnded = fightEnded || defender.health - rawDamage - bonusDamage <= 0;
+                fightEnded = fightEnded || defender.health - rawDamage - hazardDamage - bonusDamage <= 0;
                 sounds.playSlash();
                 addLog(
                   `${attacker.name}'s second blade lands for ${bonusDamage} damage!`,
@@ -3287,8 +3316,21 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
       const slotWeapon =
         brothersCfg && brothersSlotActor ? brotherWeapon(brothersCfg, brothersSlotActor) : opp.loadout.weapon;
       const effectiveRange = getWeaponRange(slotWeapon);
-      const oppLightCost = getStaminaCost(slotWeapon, true);
-      const oppHeavyCost = getStaminaCost(slotWeapon, false);
+      // COMBAT-AUDIT — the AI gates on the costs resolution actually
+      // charges, power-attack discount included (secutor doctrina, Heavy
+      // Hand). Gating on the raw row cost let a regular whose stamina sat
+      // between the discounted and raw heavy cost throw that heavy
+      // unannounced, breaking the never-a-silent-heavy rule.
+      const oppLightCost = staminaCostWithModifiers(
+        getStaminaCost(slotWeapon, true),
+        true,
+        opponentMods,
+      );
+      const oppHeavyCost = staminaCostWithModifiers(
+        getStaminaCost(slotWeapon, false),
+        false,
+        opponentMods,
+      );
 
       // ── D-4 — THE PAIR'S FOUR SLOT KINDS ─────────────────────────────────
       if (brothersCfg) {
@@ -3681,7 +3723,12 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
         behaviorAction,
         inRange: dist <= effectiveRange,
         playerStamina: player.stamina,
-        playerQuickCost: getStaminaCost(player.loadout.weapon, true),
+        playerQuickCost: staminaCostWithModifiers(
+          getStaminaCost(player.loadout.weapon, true),
+          true,
+          playerMods,
+          playerWeightProfile.staminaCostMultiplier,
+        ),
         oppHealth: opp.health,
         oppHealthMax: opp.stats.healthMax,
         stamina: opp.stamina,
@@ -3750,6 +3797,27 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
         chosenAction = 'telegraph';
       }
 
+      // COMBAT-AUDIT — the ladder's final affordability guard: no branch
+      // (player-blocking, standard draw, low-player-HP finish) may hand
+      // back an attack the fighter cannot pay for. A downgraded heavy is
+      // said out loud, so the player reads the winded fighter instead of
+      // wondering where the announced blow went.
+      const affordableAction = affordableAIAction(
+        chosenAction,
+        opp.stamina,
+        oppLightCost,
+        oppHeavyCost,
+      );
+      if (affordableAction !== chosenAction) {
+        addLog(
+          affordableAction === 'quick_attack'
+            ? `${opp.name} is too winded for a heavy blow and settles for a quick strike.`
+            : `${opp.name} is too winded to strike and braces instead.`,
+          'opponent',
+        );
+        chosenAction = affordableAction;
+      }
+
       executeCombatTurn('opponent', chosenAction);
     }, aiDelayMs);
     aiTurnTimerRef.current = aiTimer;
@@ -3777,6 +3845,8 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
     boutMode,
     opponent,
     opponentMods,
+    playerMods,
+    playerWeightProfile,
   ]);
 
   // COMBAT-1 — THE PLAYER'S FORCED RECOVERY TURN. When the player's turn
@@ -3916,7 +3986,7 @@ export const DuelScene: React.FC<DuelSceneProps> = ({
       // summary rides the in-memory statistics object, and App persists it on the
       // first victory over a regular opponent.
       statsRef.current.dominantOffensiveClass = dominantClassOfMix(longMemoryRef.current.mix);
-      addLog(`The crowd pays out ${purse.total} gold.`, 'system');
+      addLog(`The crowd pays out ${statsRef.current.goldEarned} gold.`, 'system');
       // D-2 — the beast flees with the result. The epilogue is computed from the
       // duel's OWN beast state and rides the in-memory statistics object; no save
       // field and no profile write is involved, and the result flow is unchanged.
