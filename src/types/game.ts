@@ -1275,6 +1275,32 @@ export interface LudiProgress {
   visitsToday: string[];
 }
 
+/**
+ * KEEPER-ERRANDS — one keeper's lazy familiarity record (keeper-lives.md §1.1).
+ * Every member optional: a partial record is a normal state. Nothing here ever
+ * decays or subtracts (the Favour doctrine, §1.2).
+ */
+export interface KeeperFamiliarityRecord {
+  /** Visits: their counter opened (throttled to once per exertion day). */
+  v?: number;
+  /** Deals: completed transactions at their counter. */
+  d?: number;
+  /** Errand steps completed for them. */
+  e?: number;
+  /** Errand step ids completed, in order (chain progress). */
+  steps?: string[];
+  /** Gossip deed ids this keeper has voiced (fire once; §3, resolver only). */
+  heard?: string[];
+  /** In-progress errand counters (e.g. injured duels), keyed by counter id. */
+  c?: Record<string, number>;
+  /** A remembered mark: an item id, a day, a slot — per chain, opaque here. */
+  mark?: string;
+  /** Exertion day of the last counted visit (the anti-farm throttle). */
+  lv?: number;
+  /** The chain's cosmetic was handed over. A flag; it wears no mechanic. */
+  cosmetic?: boolean;
+}
+
 export interface PlayerProfile {
   name: string;
   title: string;
@@ -1544,6 +1570,18 @@ export interface PlayerProfile {
    */
   luck?: LuckState;
   records?: {
+    /**
+     * KEEPER-ERRANDS — familiarity + errand chains (keeper-lives.md §1–§2),
+     * nested INSIDE `records` so no top-level optional field is added (§J) and
+     * `records` stays last. Keyed by keeper ROLE slug (`medica`, `smith`, … —
+     * keeper-lives §7(a): save keys are forever, cast names are display data).
+     * Absent on every older save; `resolveKeeperState`
+     * (`utils/keeperErrands.ts`) reads missing/malformed as a stranger with no
+     * errand progress. Written ONLY by `applyKeeperEvent` on a real visit,
+     * deal or errand step — never by `createNewProfile()`, never by a
+     * migration. Tier is DERIVED from v/d/e, never stored.
+     */
+    keepers?: Record<string, KeeperFamiliarityRecord>;
     earnedTriumphs?: string[];
     viewedTriumphs?: string[];
     peakGold?: number;
