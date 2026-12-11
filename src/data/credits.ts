@@ -15,4 +15,6 @@ export const AUDIO_CREDIT_LINES: readonly string[] = [
   'Roman surface textures (paving stones, dark marble, brick) created using assets from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal License; credited voluntarily.',
   'KayKit character animations by Kay Lousberg (www.kaylousberg.com), released under CC0; credited voluntarily.',
   'Keeper voice lines generated with Piper (MIT) from public-domain voices (LibriVox / LJ Speech); credited voluntarily.',
+  'Cinzel typeface — Copyright 2020 The Cinzel Project Authors — SIL Open Font License 1.1 (self-hosted via Fontsource; license text ships in fonts/OFL-cinzel.txt).',
+  'Rajdhani typeface — Copyright (c) 2014 Indian Type Foundry — SIL Open Font License 1.1 (self-hosted via Fontsource; license text ships in fonts/OFL-rajdhani.txt).',
 ];

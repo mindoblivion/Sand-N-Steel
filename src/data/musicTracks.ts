@@ -1,3 +1,11 @@
+/**
+ * Music catalogue. Tracks are lazy: MusicEngine constructs a single
+ * Audio element for the requested track only; nothing here preloads.
+ * Five tracks are Opus-in-Ogg at 96 kbps constrained VBR (MUSIC-OPUS,
+ * Dec 11 2026; filenames kept .ogg so URLs/service-worker handling are
+ * unchanged); city_explore and defeat_cue remain Vorbis (already
+ * <=~95 kbps, re-encoding would only add generation loss).
+ */
 export type MusicCategory = 'ambient' | 'combat' | 'ui';
 
 export interface MusicTrack {

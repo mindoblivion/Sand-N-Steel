@@ -48,10 +48,11 @@ export type ChariotPartClass = 'performance' | 'cosmetic';
 /**
  * P3 — the race effect a racing part will carry, as plain numbers.
  *
- * INERT DATA.  Nothing in production reads this: racing Stage 3 owns its
- * consumption.  It is not a live stat, is not shown by any screen, and no
- * gameplay number is derived from it in this slice (`chariotPartsSlice.test.ts`
- * sweeps every non-test module to prove it).  Keys are the design's effect names.
+ * Consumed by `utils/chariotRaceEffect.ts` (the single consumption point):
+ * `horseComfort` and `weight` move horse stamina drain at 1.5% per point and
+ * the workshop card prints the exact figure. `durability`/`grip`/`stability`
+ * remain declared-only — no shipped race stat reads them, and their cards say
+ * so. Keys are the design's effect names.
  */
 export interface ChariotRaceEffect {
   durability?: number;
@@ -97,7 +98,7 @@ export interface ChariotPart {
   finish?: ChariotFinishKey;
   /** Set for `finish` parts: what the finish recolors, in catalogue order. */
   overrides?: ChariotFinishOverride[];
-  /** Declared by the P3 axle/harness/chassis parts.  Inert data — see `ChariotRaceEffect`. */
+  /** Declared by the P3 axle/harness/chassis parts — see `ChariotRaceEffect`. */
   raceEffect?: ChariotRaceEffect;
   /** Acquired only through a scheduled visitor trade, never from the workshop. */
   visitorOnly?: boolean;
