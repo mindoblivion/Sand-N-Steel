@@ -115,6 +115,33 @@ export const SCRIBONIA_HALL_TOPICS = [
   },
 ] as const;
 
+/** Cornelius Felix — first-visit and repeat lines, verbatim from the keeper
+ * registry (id 'cornelius_felix'); he keeps the Acta beside Scribonia. */
+export const FELIX_HALL_FIRST_VISIT =
+  'Contracts, notices, honest work for dishonest hours. Three fresh deeds on my board every morning — small gold, steady fame, no questions either way.';
+export const FELIX_HALL_REPEAT =
+  'I put your name in two conversations today. Ten percent of whatever comes of them is mine — that was always the arrangement.';
+export const FELIX_HALL_TOPICS = [
+  {
+    id: 'acta',
+    label: 'Ask about the Acta',
+    line: 'Three deeds a morning, small and steady. Scribonia pays for the famous names; I pay for the ones nobody sings about. Both of us pay.',
+  },
+  {
+    id: 'ten',
+    label: 'Ask about the ten percent',
+    line: 'Ten percent of whatever comes of a name I sell. It is not greed, friend — it is the price of being talked about by the right people.',
+  },
+] as const;
+
+/** Flavour lines for the stations with no service — looking is the whole interaction. */
+export const BOUNTY_HALL_LOOK_LINES: Record<'redlist' | 'backroom', string> = {
+  redlist:
+    'The Red List hangs apart from the board, ink the colour of old wine. Scribonia reads every name on it twice before she lets a sword sign — ask her, not the wall.',
+  backroom:
+    'The back-room door is iron-banded and locked. Whatever contracts live behind it, they are not for a gladiator the Ledger still calls new.',
+};
+
 /* ------------------------------------------------------------------ */
 /* 3D set dressing — emissive materials + point lights only (mobile).  */
 /* ------------------------------------------------------------------ */
@@ -546,6 +573,60 @@ function ScriboniaNPC({ position, rotationY = 0 }: { position: [number, number, 
   );
 }
 
+/** Cornelius Felix, the agent — procedural keeper NPC by his Acta board, with a talk marker. */
+function FelixNPC({ position, rotationY = 0 }: { position: [number, number, number]; rotationY?: number }) {
+  const marker = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const t = performance.now() / 1000;
+    if (marker.current) {
+      marker.current.position.y = 2.35 + Math.sin(t * 2.4 + 1.3) * 0.12;
+      marker.current.rotation.y = t * 1.8;
+    }
+  });
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh position={[-0.13, 0.35, 0]}>
+        <boxGeometry args={[0.2, 0.7, 0.22]} />
+        <meshStandardMaterial color="#26221c" roughness={1} />
+      </mesh>
+      <mesh position={[0.13, 0.35, 0]}>
+        <boxGeometry args={[0.2, 0.7, 0.22]} />
+        <meshStandardMaterial color="#26221c" roughness={1} />
+      </mesh>
+      {/* Agent's deep-green robe with a gold sash */}
+      <mesh position={[0, 0.95, 0]} castShadow>
+        <cylinderGeometry args={[0.3, 0.38, 0.75, 10]} />
+        <meshStandardMaterial color="#1f3d2b" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 1.02, 0.3]} rotation={[0, 0, 0.5]}>
+        <boxGeometry args={[0.55, 0.09, 0.04]} />
+        <meshStandardMaterial color="#b18a48" metalness={0.35} roughness={0.55} />
+      </mesh>
+      {/* A rolled notice in one hand */}
+      <mesh position={[0.42, 1.05, 0.12]} rotation={[0.4, 0, -0.3]}>
+        <cylinderGeometry args={[0.05, 0.05, 0.42, 8]} />
+        <meshStandardMaterial color="#fef3c7" roughness={0.9} />
+      </mesh>
+      <mesh position={[-0.4, 1.05, 0]} rotation={[0, 0, 0.25]}>
+        <cylinderGeometry args={[0.09, 0.08, 0.6, 8]} />
+        <meshStandardMaterial color="#1f3d2b" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 1.62, 0]} castShadow>
+        <sphereGeometry args={[0.21, 14, 14]} />
+        <meshStandardMaterial color="#a9764f" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 1.74, -0.03]}>
+        <sphereGeometry args={[0.215, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+        <meshStandardMaterial color="#1c1712" roughness={1} />
+      </mesh>
+      <mesh ref={marker} position={[0, 2.35, 0]}>
+        <octahedronGeometry args={[0.13]} />
+        <meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={1.4} />
+      </mesh>
+    </group>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Player rig — camera-relative movement, hall-floor clamp, door exit.  */
 /* ------------------------------------------------------------------ */
@@ -562,7 +643,7 @@ function BountyHallPlayerRig({ onExitRef, keysRef, stickRef, onPosition }: Bount
   const body = useRef<THREE.Group>(null);
   const pos = useRef<[number, number]>([BOUNTY_HALL_SPAWN_X, BOUNTY_HALL_SPAWN_Z]);
   const yaw = useRef(Math.PI);
-  const camYaw = useRef(0);
+  const camYaw = useRef(Math.PI); // city yaw: up walks into the room, exit south (wave2 interiors fix)
   const exited = useRef(false);
   const bob = useRef(0);
 
@@ -685,7 +766,11 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
   const metScriboniaRef = useRef(false);
   const [nearStation, setNearStation] = useState<BountyHallStation | null>(null);
   const [talking, setTalking] = useState(false);
+  const [talkingFelix, setTalkingFelix] = useState(false);
+  const [lookId, setLookId] = useState<'redlist' | 'backroom' | null>(null);
   const [scriboniaLine, setScriboniaLine] = useState<string>(SCRIBONIA_HALL_FIRST_VISIT);
+  const [felixLine, setFelixLine] = useState<string>(FELIX_HALL_FIRST_VISIT);
+  const metFelixRef = useRef(false);
 
   // Proximity polling (cheap: 5 Hz) — drives the station prompt.
   useEffect(() => {
@@ -715,13 +800,27 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
   const stopTalking = () => {
     talkingRef.current = false;
     setTalking(false);
+    setTalkingFelix(false);
+  };
+
+  const startTalkingFelix = () => {
+    if (!metFelixRef.current) {
+      metFelixRef.current = true;
+      setFelixLine(FELIX_HALL_FIRST_VISIT);
+      onRecordKeeperVisitRef.current?.('cornelius_felix');
+    } else {
+      setFelixLine(FELIX_HALL_REPEAT);
+    }
+    talkingRef.current = true;
+    setTalkingFelix(true);
   };
 
   const interactWithStation = () => {
     const s = nearStationRef.current;
-    if (!s || talkingRef.current) return;
+    if (!s || talkingRef.current || lookId) return;
     if (s.id === 'scribonia') startTalking();
     else if (s.id === 'board' || s.id === 'acta') onOpenServicesRef.current();
+    else setLookId(s.id);
   };
   const interactRef = useRef(interactWithStation);
   useEffect(() => {
@@ -735,10 +834,12 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
     joystickKnobRef,
     joystickHandlers,
   } = useInteriorInput({
-    locked: talking,
+    locked: talking || talkingFelix || Boolean(lookId),
     onInteract: () => interactRef.current(),
     onEscape: () => {
       if (talkingRef.current) stopTalking();
+      else if (lookId) setLookId(null);
+      else setTimeout(() => onExitRef.current(), 0);
     },
   });
 
@@ -791,6 +892,7 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
         <MercenaryFigure position={[6.8, 0, 1.7]} rotationY={0.4} robe="#374151" />
         <WantedPosters />
         <ScriboniaNPC position={[7.8, 0, 0.8]} rotationY={-Math.PI / 2} />
+        <FelixNPC position={[7.8, 0, -3.5]} rotationY={-Math.PI / 2} />
         <BountyHallPlayerRig
           onExitRef={onExitRef}
           keysRef={keysPressed}
@@ -823,7 +925,7 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
           </button>
         </div>
         {/* Nearby-station prompt */}
-        {nearStation && !talking && (
+        {nearStation && !talking && !talkingFelix && !lookId && (
           <div className="absolute bottom-28 left-1/2 -translate-x-1/2 pointer-events-auto">
             <div className="bg-neutral-950/85 border border-rose-600/50 rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-[92vw]">
               <div className="min-w-0">
@@ -849,14 +951,81 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
                 </button>
               )}
               {nearStation.id === 'acta' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={startTalkingFelix}
+                    className="min-h-[44px] px-4 rounded-xl border border-rose-600/60 text-rose-100 hover:bg-rose-500/15 font-serif font-bold text-sm shrink-0"
+                  >
+                    Talk to Felix
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenServicesRef.current()}
+                    className="min-h-[44px] px-4 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-neutral-50 font-serif font-bold text-sm shrink-0"
+                  >
+                    Read the Acta
+                  </button>
+                </>
+              )}
+              {(nearStation.id === 'redlist' || nearStation.id === 'backroom') && (
                 <button
                   type="button"
-                  onClick={() => onOpenServicesRef.current()}
+                  onClick={() => setLookId(nearStation.id as 'redlist' | 'backroom')}
                   className="min-h-[44px] px-4 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-neutral-50 font-serif font-bold text-sm shrink-0"
                 >
-                  Read the Acta
+                  Look
                 </button>
               )}
+            </div>
+          </div>
+        )}
+        {/* Flavour look card — red list / back room */}
+        {lookId && (
+          <div className="absolute inset-x-3 bottom-24 sm:bottom-28 z-20 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto w-[min(94vw,30rem)] rounded-2xl border border-rose-600/50 bg-neutral-950/95 p-4 shadow-2xl">
+              <div className="font-serif font-black text-rose-100">
+                {BOUNTY_HALL_STATIONS.find((s) => s.id === lookId)?.label}
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-200">{BOUNTY_HALL_LOOK_LINES[lookId]}</p>
+              <button
+                type="button"
+                onClick={() => setLookId(null)}
+                className="mt-3 w-full min-h-[44px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-neutral-50 font-serif font-bold text-sm"
+              >
+                Step back
+              </button>
+            </div>
+          </div>
+        )}
+        {/* Cornelius Felix dialogue */}
+        {talkingFelix && (
+          <div className="absolute inset-x-3 bottom-24 sm:bottom-28 z-20 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto w-[min(94vw,30rem)] rounded-2xl border border-rose-600/50 bg-neutral-950/95 p-4 shadow-2xl">
+              <div className="font-serif font-black text-rose-100">Cornelius Felix</div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-rose-400/70">
+                The agent · keeper of the Acta
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-200">&ldquo;{felixLine}&rdquo;</p>
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {FELIX_HALL_TOPICS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setFelixLine(t.line)}
+                    className="min-h-[44px] rounded-xl border border-rose-600/50 text-rose-200 hover:bg-rose-500/15 font-serif font-bold text-[13px] px-2"
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={stopTalking}
+                className="mt-2 w-full min-h-[44px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-neutral-50 font-serif font-bold text-sm"
+              >
+                Farewell
+              </button>
             </div>
           </div>
         )}
@@ -896,7 +1065,7 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
           <div
             ref={joystickRef}
             {...joystickHandlers}
-            aria-label="Move"
+            role="application" aria-label="Move"
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-neutral-950/60 border-2 border-rose-600/50 relative flex items-center justify-center touch-none select-none"
           >
             <div className="absolute top-2 w-1.5 h-1.5 rounded-full bg-rose-500/50" />

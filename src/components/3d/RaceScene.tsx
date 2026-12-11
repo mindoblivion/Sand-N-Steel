@@ -90,7 +90,7 @@ import {
 import type { CountdownStep, RaceState } from '../../utils/raceState';
 import { advanceRaceLap, createRaceLapTracker, getRaceLapStage, raceLapReadout, RACE_FINISH_LINE_Z } from '../../utils/raceLap';
 import type { RaceLapStage } from '../../utils/raceLap';
-import { RACE_ROUTE_LENGTH, resolveFieldFinishOrder } from '../../utils/raceRival';
+import { RACE_ROUTE_LENGTH, projectRivalFinishMs, resolveFieldFinishOrder, rivalHasFinishedRace } from '../../utils/raceRival';
 import type { RaceFieldFinishOrder } from '../../utils/raceRival';
 import { resolveRaceRungId, resolveRivalDriverProfile, resolveRungField } from '../../utils/raceCompetitors';
 import type { RaceCompetitor, RaceRungId } from '../../utils/raceCompetitors';
@@ -134,6 +134,7 @@ import {
   stepRaceStamina,
 } from '../../utils/raceStamina';
 import type { RaceStaminaState } from '../../utils/raceStamina';
+import { equippedChariotDrainFactor } from '../../utils/chariotRaceEffect';
 
 /**
  * RaceScene.tsx — Phase C-8.70B Stage 1, Slice 1 (the race scene and its state
@@ -903,8 +904,10 @@ const RaceIncidentSteward: React.FC<{
   raceState: RaceState;
   startedAt: number | null;
   frozen: boolean;
+  /** 1-based lap the player is on, for the session log (multi-lap races). */
+  lap: number;
   onPlayerWarning: (warning: { warning: RivalWarning; kind: IncidentRigEffects['warningKind'] }) => void;
-}> = ({ registry, stewardRef, effectsRef, logRef, rungId, field, raceState, startedAt, frozen, onPlayerWarning }) => {
+}> = ({ registry, stewardRef, effectsRef, logRef, rungId, field, raceState, startedAt, frozen, lap, onPlayerWarning }) => {
   const lastWarningRef = useRef<{ warning: RivalWarning; kind: IncidentRigEffects['warningKind'] } | null>(null);
   useFrame(() => {
     // A new race resets the change guard, so a warning identical to the
@@ -944,7 +947,7 @@ const RaceIncidentSteward: React.FC<{
       rigs,
       rung: rungId,
       elapsedMs: performance.now() - startedAt,
-      lap: 1,
+      lap,
     });
     effectsRef.current = out.effects;
     if (out.newLogEntries.length > 0) logRef.current.push(...out.newLogEntries);
@@ -1206,7 +1209,10 @@ const RaceRivalChariot: React.FC<{
       // results line.
       prog.handTicks = driver.handTicks;
       rivalProgress.current[competitor.id] = prog;
-      if (pos.lap >= 1 && !crossedRef.current) {
+      // The finish is the WHOLE race (District 3 laps, League 5), not the
+      // first lap crossing: a lap-1 time compared against the player's
+      // full-race elapsed placed the player last in every multi-lap race.
+      if (rivalHasFinishedRace(pos.lap, totalLaps) && !crossedRef.current) {
         crossedRef.current = true;
         prog.finishMs = Math.max(0, now - (startedAt ?? now));
       }
@@ -1453,7 +1459,10 @@ export const RaceScene: React.FC<RaceSceneProps> = ({
   // config (District 0.8, League 1.0) — resolved once here and handed to
   // RaceChariot for the player's step; the rivals read their own rung in
   // the driver. The pool stays 0–100 on both rungs.
-  const staminaDrainMultiplier = resolveRaceTier(rungId).staminaDrainMultiplier;
+  // P3 consumption: equipped harness/chassis parts scale the player's drain
+  // (chariotRaceEffect); stock loadout reads exactly 1, rivals unaffected.
+  const staminaDrainMultiplier =
+    resolveRaceTier(rungId).staminaDrainMultiplier * equippedChariotDrainFactor(chariotLoadout);
   const field = useMemo(() => resolveRungField(rungId), [rungId]);
   // LADDER-1E Part 5 — qualifying: the player's grid slot, from the
   // per-rung best finish (1st → front row, 2nd → second row, default last
@@ -1574,7 +1583,15 @@ export const RaceScene: React.FC<RaceSceneProps> = ({
     incidentLogRef.current = [];
     setRaceIncidentLog([]);
     setPlayerWarning({ warning: 'none', kind: null });
-    for (const entry of rigRegistryRef.current.values()) entry.stamina = createRaceStamina();
+    for (const entry of rigRegistryRef.current.values()) {
+      entry.stamina = createRaceStamina();
+      entry.s = 0;
+      entry.lap = 0;
+      entry.u = 0;
+      entry.sampleIndex = 0;
+    }
+    // No rival carries a previous race's finish time into this one.
+    rivalProgressRef.current = {};
     setRaceStaminaSummary(null);
     setRaceFortunasHand(null);
     // LADDER-1E: a new race starts on lap 1 — the same moment the other
@@ -1932,8 +1949,9 @@ export const RaceScene: React.FC<RaceSceneProps> = ({
                           return { id: rival.id, name: rival.name, finishMs: prog.finishMs, isPlayer: false };
                         }
                         const paceTarget = resolveDriverPaceCap(resolveRivalDriverProfile(rival));
-                        const remaining = RACE_ROUTE_LENGTH - (prog?.s ?? 0);
-                        return { id: rival.id, name: rival.name, finishMs: elapsedMs + (remaining / paceTarget) * 1000, isPlayer: false };
+                        // Remaining distance is the rest of this lap AND
+                        // every lap still to run, not one route length.
+                        return { id: rival.id, name: rival.name, finishMs: projectRivalFinishMs({ playerElapsedMs: elapsedMs, completedLaps: prog?.lap, routeDistance: prog?.s, totalLaps, paceCap: paceTarget }), isPlayer: false };
                       }),
                     ]);
                     setRaceFieldOrder(fieldOrder);
@@ -2015,6 +2033,7 @@ export const RaceScene: React.FC<RaceSceneProps> = ({
                   raceState={raceState}
                   startedAt={raceStartedAt}
                   frozen={frozen}
+                  lap={completedLaps + 1}
                   onPlayerWarning={handlePlayerWarning}
                 />
               </Suspense>

@@ -22,6 +22,10 @@ export const TAVERN_SPAWN_Z = 6;
 /** Door/exit zone on the south wall — walking back through it returns to the city. */
 export const TAVERN_EXIT_MIN_Z = 7.3;
 export const TAVERN_EXIT_HALF_WIDTH = 1.6;
+/** Chase-camera yaw, matching the city's initial yaw (CityHubScene): the camera
+ * sits south of the player looking north into the room, so stick/key up walks
+ * INTO the tavern (away from the south door) and right is east, as in the city. */
+export const TAVERN_CAM_YAW = Math.PI;
 /** Player body radius used by the furniture push-outs. */
 const TAVERN_PLAYER_RADIUS = 0.35;
 
@@ -34,6 +38,8 @@ const TAVERN_CIRCLE_BLOCKERS: { x: number; z: number; r: number }[] = [
   { x: 3.4, z: -6.3, r: 1.35 },
   { x: -6.2, z: -4.5, r: 0.8 },
   { x: 6.1, z: -3.8, r: 0.8 },
+  { x: -5.2, z: 3.4, r: 0.45 },
+  { x: 5.8, z: 2.2, r: 0.45 },
 ];
 /** Service counter (x -2.9..2.9, z -7.1..-6.3), expanded by the player radius. */
 const TAVERN_COUNTER = { minX: -3.25, maxX: 3.25, minZ: -7.45, maxZ: -5.95 };
@@ -91,7 +97,7 @@ export interface TavernStation {
 }
 
 export const TAVERN_STATIONS: TavernStation[] = [
-  { id: 'prisca', label: 'Aelia Prisca', hint: 'Keeper of the Bronze Cup', x: 0, z: -5.9, radius: 2.2 },
+  { id: 'prisca', label: 'Aelia Prisca', hint: 'Keeper of the Golden Palm — talk', x: 0, z: -5.9, radius: 2.2 },
   { id: 'tables', label: 'Dice Tables', hint: 'Dice, wine, and stories', x: -0.8, z: 1.5, radius: 2.2 },
 ];
 
@@ -566,6 +572,26 @@ function TavernRoom() {
         <boxGeometry args={[0.35, 6, 16]} />
         <meshStandardMaterial color="#624631" roughness={0.98} />
       </mesh>
+      {/* South wall flanking the door gap (exit half-width 1.6), so the
+          entrance reads as a doorway in a wall, not a floating lintel. */}
+      <mesh position={[-4.55, 3, 7.7]} receiveShadow>
+        <boxGeometry args={[5.9, 6, 0.35]} />
+        <meshStandardMaterial color="#624631" roughness={0.98} />
+      </mesh>
+      <mesh position={[4.55, 3, 7.7]} receiveShadow>
+        <boxGeometry args={[5.9, 6, 0.35]} />
+        <meshStandardMaterial color="#624631" roughness={0.98} />
+      </mesh>
+      <mesh position={[0, 5.2, 7.7]} receiveShadow>
+        <boxGeometry args={[3.2, 1.6, 0.35]} />
+        <meshStandardMaterial color="#624631" roughness={0.98} />
+      </mesh>
+      {/* Plank ceiling at the raised 6-unit wall height: looking up sees
+          timber and rafters, not open sky. */}
+      <mesh position={[0, TAVERN_CEILING, 0]} receiveShadow>
+        <boxGeometry args={[15, 0.18, 16]} />
+        <meshStandardMaterial color="#3d2a1a" roughness={0.98} />
+      </mesh>
       {/* Dark rafters overhead, but warm, readable illumination below */}
       {[-5.8, -3.1, -0.4, 2.3, 5.0].map((z) => (
         <TimberBeam key={z} position={[0, 5.85, z]} size={[15, 0.2, 0.24]} />
@@ -594,8 +620,8 @@ function TavernRoom() {
             <cylinderGeometry args={[0.38, 0.43, 0.95, 10]} />
             <meshStandardMaterial color="#5c3b24" roughness={0.9} />
           </mesh>
-          {[-0.31, 0, 0.31].map((z) => (
-            <mesh key={z} position={[0, 0.48, z]} rotation={[Math.PI / 2, 0, 0]}>
+          {[0.17, 0.48, 0.79].map((y) => (
+            <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[0.39, 0.035, 5, 12]} />
               <meshStandardMaterial color="#9b7446" metalness={0.25} roughness={0.7} />
             </mesh>
@@ -619,6 +645,8 @@ function TavernRoom() {
       <SeatedPatron position={[1.4, 0, -3.72]} tunic="#315d4a" facing={0} phase={3.1} />
       <SeatedPatron position={[1.4, 0, -1.08]} tunic="#8b392d" facing={Math.PI} phase={4.4} />
       <SeatedPatron position={[-0.8, 0, 0.25]} tunic="#7c573d" facing={0} phase={5.6} />
+      <Patron position={[-5.2, 0, 3.4]} tunic="#4a5d3a" facing={0.6} />
+      <Patron position={[5.8, 0, 2.2]} tunic="#5d4a6b" facing={-0.8} />
       {/* Earthenware and mounted shields: moved to the side walls so the legion standards remain the back-wall focal point. */}
       <Amphora position={[-6.2, 0, -4.5]} scale={0.9} />
       <Amphora position={[6.1, 0, -3.8]} scale={0.78} />
@@ -634,6 +662,20 @@ function TavernRoom() {
       <LegionBanner position={[-5.2, 3.4, -7.76]} cloth="#263b58" />
       <LegionBanner position={[0, 3.4, -7.76]} cloth="#762e24" />
       <LegionBanner position={[5.2, 3.4, -7.76]} cloth="#263b58" />
+      {/* South wall, raised to the same 6 as the other walls: two segments
+          leaving the 3.2-wide door gap (the exit zone) plus a header above it. */}
+      <mesh position={[-4.55, 3, 7.85]} receiveShadow>
+        <boxGeometry args={[5.9, 6, 0.35]} />
+        <meshStandardMaterial color="#624631" roughness={0.98} />
+      </mesh>
+      <mesh position={[4.55, 3, 7.85]} receiveShadow>
+        <boxGeometry args={[5.9, 6, 0.35]} />
+        <meshStandardMaterial color="#624631" roughness={0.98} />
+      </mesh>
+      <mesh position={[0, 5.35, 7.85]} receiveShadow>
+        <boxGeometry args={[3.2, 1.3, 0.35]} />
+        <meshStandardMaterial color="#624631" roughness={0.98} />
+      </mesh>
       {/* Entrance lintel and hanging sign seen from inside */}
       <TimberBeam position={[0, 4.4, 7.7]} size={[4.2, 0.24, 0.28]} />
       <mesh position={[0, 3.9, 7.62]} rotation={[0, 0, 0.02]} castShadow>
@@ -667,7 +709,7 @@ function TavernPlayerRig({ onExitRef, keysRef, stickRef, onPosition }: TavernPla
   const body = useRef<THREE.Group>(null);
   const pos = useRef<[number, number]>([TAVERN_SPAWN_X, TAVERN_SPAWN_Z]);
   const yaw = useRef(Math.PI);
-  const camYaw = useRef(0);
+  const camYaw = useRef(TAVERN_CAM_YAW);
   const exited = useRef(false);
   const bob = useRef(0);
 
@@ -760,7 +802,7 @@ function TavernPlayerRig({ onExitRef, keysRef, stickRef, onPosition }: TavernPla
 /* Overlay — full-screen while the city stays mounted underneath.      */
 /* ------------------------------------------------------------------ */
 
-export function TavernInterior({ onExit, onOpenServices }: { onExit: () => void; onOpenServices: () => void }) {
+export function TavernInterior({ onExit, onOpenServices, onRecordKeeperVisit }: { onExit: () => void; onOpenServices: () => void; onRecordKeeperVisit?: (keeperId: string) => void }) {
   const onExitRef = useRef(onExit);
   const onOpenServicesRef = useRef(onOpenServices);
   useEffect(() => {
@@ -787,6 +829,9 @@ export function TavernInterior({ onExit, onOpenServices }: { onExit: () => void;
   const interactWithStation = () => {
     const s = nearStationRef.current;
     if (!s) return;
+    // Meeting Prisca at her counter records the visit (K1 pattern, idempotent
+    // in App); the rumour panel she opens would record it too.
+    if (s.id === 'prisca') onRecordKeeperVisit?.('aelia_prisca');
     onOpenServicesRef.current();
   };
   const interactRef = useRef(interactWithStation);
@@ -802,14 +847,15 @@ export function TavernInterior({ onExit, onOpenServices }: { onExit: () => void;
     joystickHandlers,
   } = useInteriorInput({
     onInteract: () => interactRef.current(),
+    onEscape: () => setTimeout(() => onExitRef.current(), 0),
   });
 
   return (
-    <div className="fixed inset-0 z-[95] bg-[#1b100b] text-amber-100 overflow-hidden select-none" role="dialog" aria-label="Roman tavern interior">
+    <div className="fixed inset-0 z-[95] bg-[#1b100b] text-amber-100 overflow-hidden select-none" role="dialog" aria-modal="true" aria-label="Roman tavern interior">
       <Canvas
         shadows
         dpr={[1, 1.5]}
-        camera={{ position: [TAVERN_SPAWN_X, 4.2, TAVERN_SPAWN_Z - 6.5], fov: 55, near: 0.1, far: 45 }}
+        camera={{ position: [TAVERN_SPAWN_X, 4.2, 7.4], fov: 55, near: 0.1, far: 45 }}
         gl={{ antialias: false, powerPreference: 'low-power' }}
         onCreated={({ gl }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -830,7 +876,7 @@ export function TavernInterior({ onExit, onOpenServices }: { onExit: () => void;
       <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-3">
         <div className="rounded-xl border border-amber-200/25 bg-stone-950/75 px-5 py-2 text-center shadow-xl backdrop-blur-sm">
           <div className="text-xs uppercase tracking-[0.28em] text-amber-300">Taberna · District of the Arena</div>
-          <div className="mt-1 text-lg font-bold tracking-wide sm:text-2xl">The Bronze Cup</div>
+          <div className="mt-1 text-lg font-bold tracking-wide sm:text-2xl">The Golden Palm</div>
           <div className="text-xs text-amber-100/75">Wine, rumours, and stories from the sands</div>
         </div>
       </div>
@@ -873,7 +919,7 @@ export function TavernInterior({ onExit, onOpenServices }: { onExit: () => void;
         <div
           ref={joystickRef}
           {...joystickHandlers}
-          aria-label="Move"
+          role="application" aria-label="Move"
           className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-stone-950/60 border-2 border-amber-200/40 relative flex items-center justify-center touch-none select-none"
         >
           <div className="absolute top-2 w-1.5 h-1.5 rounded-full bg-amber-300/50" />
@@ -892,7 +938,7 @@ export function TavernInterior({ onExit, onOpenServices }: { onExit: () => void;
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden justify-center p-3 sm:flex">
         <div className="rounded-lg bg-stone-950/65 px-4 py-2 text-center text-xs text-amber-100/80 backdrop-blur-sm">
-          WASD / arrows to walk · E to interact · walk back through the door to leave
+          WASD / arrows to walk · E to interact · Esc or walk back through the door to leave
         </div>
       </div>
     </div>

@@ -138,6 +138,7 @@ export const ChariotPreview: React.FC<ChariotPreviewProps> = ({ wheelVariant, fi
             }
           >
             <Canvas
+              dpr={[1, 1.5]}
               frameloop={frameloopMode}
               camera={{ position: [2.5, 1.6, 3.2], fov: 40, near: 0.1, far: 60 }}
               gl={{ antialias: false, powerPreference: 'high-performance' }}

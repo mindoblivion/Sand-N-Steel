@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
@@ -75,6 +75,45 @@ export function clampToArenaEllipse(x: number, z: number): [number, number] {
 export function isColosseumExit(x: number, z: number): boolean {
   return x >= COLOSSEUM_EXIT_MIN_X && Math.abs(z) <= COLOSSEUM_EXIT_HALF_WIDTH;
 }
+
+/* -------------------------------------------------------------------------- */
+/* The keeper — Quintus Caecilius Niger, Editor of the Games                   */
+/* -------------------------------------------------------------------------- */
+
+/** Niger stands on the sand south of the Porta Triumphalis, clear of the
+ * exit mouth (|z| <= 1.6) and inside the walkable ellipse. */
+export const NIGER_STATION = {
+  id: 'niger',
+  label: 'Quintus Caecilius Niger',
+  hint: 'Editor of the Games — talk',
+  x: 16.5,
+  z: -4.5,
+  radius: 2.6,
+} as const;
+
+/** True when the player is close enough to talk to Niger. */
+export function isNearNiger(x: number, z: number): boolean {
+  return Math.hypot(x - NIGER_STATION.x, z - NIGER_STATION.z) <= NIGER_STATION.radius;
+}
+
+/** Niger — first-visit and repeat lines, verbatim from the keeper registry
+ * (id 'quintus_caecilius_niger'). */
+export const NIGER_ARENA_FIRST_VISIT =
+  'Every laurel in this city passes through my hands. Fight well, and I will make sure the crowd knows your name before you do.';
+export const NIGER_ARENA_REPEAT =
+  'The crowd asked for you by name today. By name, gladiator. Do not waste it.';
+export const NIGER_ARENA_TOPICS = [
+  {
+    id: 'games',
+    label: 'Ask about the games',
+    line: 'I set the lists, I weigh the purses, I decide whose name the herald shouts first. The sand decides the rest — it always has.',
+  },
+  {
+    id: 'crowd',
+    label: 'Ask about the crowd',
+    line: 'Fifty thousand seats, and every one of them an opinion. Give them a fight worth the walk home and they will carry your name further than any herald.',
+  },
+] as const;
 
 /* -------------------------------------------------------------------------- */
 /* Geometry constants (DOM-free)                                               */
@@ -353,6 +392,63 @@ function ArenaShell({ tex }: { tex: ColosseumTextures }) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Niger — the Editor on the sand, procedural keeper NPC with talk marker       */
+/* -------------------------------------------------------------------------- */
+
+function NigerNPC() {
+  const marker = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const t = performance.now() / 1000;
+    if (marker.current) {
+      marker.current.position.y = 2.5 + Math.sin(t * 2.4) * 0.12;
+      marker.current.rotation.y = t * 1.8;
+    }
+  });
+  return (
+    <group position={[NIGER_STATION.x, 0, NIGER_STATION.z]} rotation={[0, -Math.PI / 3, 0]}>
+      <mesh position={[-0.14, 0.38, 0]} castShadow>
+        <boxGeometry args={[0.2, 0.76, 0.22]} />
+        <meshStandardMaterial color="#3a2e22" roughness={1} />
+      </mesh>
+      <mesh position={[0.14, 0.38, 0]} castShadow>
+        <boxGeometry args={[0.2, 0.76, 0.22]} />
+        <meshStandardMaterial color="#3a2e22" roughness={1} />
+      </mesh>
+      {/* Editor's white toga with the purple border of his office */}
+      <mesh position={[0, 1.05, 0]} castShadow>
+        <cylinderGeometry args={[0.32, 0.42, 0.85, 12]} />
+        <meshStandardMaterial color="#e8e0cc" roughness={0.92} />
+      </mesh>
+      <mesh position={[0, 1.12, 0.34]} rotation={[0, 0, 0.55]}>
+        <boxGeometry args={[0.62, 0.1, 0.04]} />
+        <meshStandardMaterial color="#5b2a6e" roughness={0.85} />
+      </mesh>
+      {/* The editor's tablet — the lists themselves */}
+      <mesh position={[-0.42, 1.08, 0.14]} rotation={[0.35, 0.2, 0.15]}>
+        <boxGeometry args={[0.36, 0.46, 0.05]} />
+        <meshStandardMaterial color="#8a6a42" roughness={0.9} />
+      </mesh>
+      <mesh position={[0.42, 1.12, 0.05]} rotation={[0.25, 0, -0.3]}>
+        <cylinderGeometry args={[0.09, 0.08, 0.62, 8]} />
+        <meshStandardMaterial color="#e8e0cc" roughness={0.92} />
+      </mesh>
+      <mesh position={[0, 1.72, 0]} castShadow>
+        <sphereGeometry args={[0.22, 14, 14]} />
+        <meshStandardMaterial color="#b9825b" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 1.86, -0.04]}>
+        <sphereGeometry args={[0.225, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+        <meshStandardMaterial color="#4a4038" roughness={1} />
+      </mesh>
+      <mesh ref={marker} position={[0, 2.5, 0]}>
+        <octahedronGeometry args={[0.14]} />
+        <meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={1.4} />
+      </mesh>
+    </group>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* Player — third-person figure, WASD/stick movement, chase camera              */
 /* -------------------------------------------------------------------------- */
 
@@ -360,10 +456,12 @@ function ColosseumPlayerRig({
   onExitRef,
   keysRef,
   stickRef,
+  onPosition,
 }: {
   onExitRef: { current: () => void };
   keysRef: { current: Record<string, boolean> };
   stickRef: { current: { x: number; y: number } };
+  onPosition?: (x: number, z: number) => void;
 }) {
   const rootRef = useRef<THREE.Group>(null);
   const armLRef = useRef<THREE.Group>(null);
@@ -433,6 +531,7 @@ function ColosseumPlayerRig({
     camYawRef.current += cyaw * Math.min(1, delta * (moving ? 2.4 : 0.9));
 
     const [px, pz] = posRef.current;
+    onPosition?.(px, pz);
     const bob = moving ? Math.abs(Math.sin(walkPhaseRef.current)) * 0.07 : 0;
     const root = rootRef.current;
     if (root) {
@@ -496,13 +595,56 @@ function ColosseumPlayerRig({
 
 export interface ColosseumInteriorProps {
   onExit: () => void;
+  /** Record the keeper's first-visit line (K1 pattern). */
+  onRecordKeeperVisit?: (keeperId: string) => void;
 }
 
-export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit }) => {
+export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit, onRecordKeeperVisit }) => {
   const onExitRef = useRef(onExit);
+  const onRecordKeeperVisitRef = useRef(onRecordKeeperVisit);
   useEffect(() => {
     onExitRef.current = onExit;
-  }, [onExit]);
+    onRecordKeeperVisitRef.current = onRecordKeeperVisit;
+  });
+
+  const playerPosRef = useRef({ x: COLOSSEUM_SPAWN_X, z: COLOSSEUM_SPAWN_Z });
+  const nearNigerRef = useRef(false);
+  const talkingRef = useRef(false);
+  const metNigerRef = useRef(false);
+  const [nearNiger, setNearNiger] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const [nigerLine, setNigerLine] = useState<string>(NIGER_ARENA_FIRST_VISIT);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const near = isNearNiger(playerPosRef.current.x, playerPosRef.current.z);
+      if (near !== nearNigerRef.current) {
+        nearNigerRef.current = near;
+        setNearNiger(near);
+      }
+    }, 200);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const startTalking = () => {
+    if (!metNigerRef.current) {
+      metNigerRef.current = true;
+      setNigerLine(NIGER_ARENA_FIRST_VISIT);
+      onRecordKeeperVisitRef.current?.('quintus_caecilius_niger');
+    } else {
+      setNigerLine(NIGER_ARENA_REPEAT);
+    }
+    talkingRef.current = true;
+    setTalking(true);
+  };
+  const stopTalking = () => {
+    talkingRef.current = false;
+    setTalking(false);
+  };
+  const interactRef = useRef(() => {});
+  interactRef.current = () => {
+    if (nearNigerRef.current && !talkingRef.current) startTalking();
+  };
 
   const {
     keysRef: keysPressed,
@@ -510,7 +652,14 @@ export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit }) 
     joystickRef,
     joystickKnobRef,
     joystickHandlers,
-  } = useInteriorInput();
+  } = useInteriorInput({
+    locked: talking,
+    onInteract: () => interactRef.current(),
+    onEscape: () => {
+      if (talkingRef.current) stopTalking();
+      else setTimeout(() => onExitRef.current(), 0);
+    },
+  });
 
   const textures = useColosseumTextures();
 
@@ -573,7 +722,15 @@ export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit }) 
               <Lightformer form="rect" intensity={0.2} color="#7dd3fc" position={[-25, 20, -25]} scale={[20, 20, 1]} target={[0, 0, 0]} />
             </Environment>
             <ArenaShell tex={textures} />
-            <ColosseumPlayerRig onExitRef={onExitRef} keysRef={keysPressed} stickRef={stickRef} />
+            <NigerNPC />
+            <ColosseumPlayerRig
+              onExitRef={onExitRef}
+              keysRef={keysPressed}
+              stickRef={stickRef}
+              onPosition={(x, z) => {
+                playerPosRef.current = { x, z };
+              }}
+            />
           </Canvas>
         </WebGLContextErrorBoundary>
       </WebGLReadyGuard>
@@ -598,11 +755,58 @@ export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit }) 
             ← Return to City
           </button>
         </div>
+        {nearNiger && !talking && (
+          <div className="absolute bottom-28 left-1/2 -translate-x-1/2 pointer-events-auto">
+            <div className="bg-neutral-950/85 border border-amber-600/50 rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-[92vw]">
+              <div className="min-w-0">
+                <div className="font-serif font-bold text-amber-100 text-sm leading-tight">{NIGER_STATION.label}</div>
+                <div className="text-[11px] text-neutral-400 font-mono truncate">{NIGER_STATION.hint}</div>
+              </div>
+              <button
+                type="button"
+                onClick={startTalking}
+                className="min-h-[44px] px-4 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-neutral-950 font-serif font-bold text-sm shrink-0"
+              >
+                Talk
+              </button>
+            </div>
+          </div>
+        )}
+        {talking && (
+          <div className="absolute inset-x-3 bottom-24 sm:bottom-28 z-20 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto w-[min(94vw,30rem)] rounded-2xl border border-amber-600/50 bg-neutral-950/95 p-4 shadow-2xl">
+              <div className="font-serif font-black text-amber-100">Quintus Caecilius Niger</div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400/70">
+                Editor of the Games
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-200">&ldquo;{nigerLine}&rdquo;</p>
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {NIGER_ARENA_TOPICS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setNigerLine(t.line)}
+                    className="min-h-[44px] rounded-xl border border-amber-600/50 text-amber-200 hover:bg-amber-500/15 font-serif font-bold text-[13px] px-2"
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={stopTalking}
+                className="mt-2 w-full min-h-[44px] rounded-xl bg-amber-600/90 hover:bg-amber-500 text-neutral-950 font-serif font-bold text-sm"
+              >
+                Farewell
+              </button>
+            </div>
+          </div>
+        )}
         <div className="absolute bottom-5 left-5 mb-[env(safe-area-inset-bottom)] ml-[env(safe-area-inset-left)] pointer-events-auto touch-none">
           <div
             ref={joystickRef}
             {...joystickHandlers}
-            aria-label="Move"
+            role="application" aria-label="Move"
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-neutral-950/60 border-2 border-amber-600/50 relative flex items-center justify-center touch-none select-none"
           >
             <div className="absolute top-2 w-1.5 h-1.5 rounded-full bg-amber-500/50" />
@@ -621,7 +825,7 @@ export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit }) 
         </div>
         <div className="absolute bottom-5 left-1/2 -translate-x-1/2 hidden sm:flex">
           <div className="bg-neutral-950/70 border border-neutral-700/60 rounded-xl px-3 py-1.5 text-[11px] font-mono text-neutral-300">
-            WASD / arrows to walk · walk back through the east gate to leave
+            WASD / arrows to walk · E to talk · Esc or walk back through the east gate to leave
           </div>
         </div>
       </div>

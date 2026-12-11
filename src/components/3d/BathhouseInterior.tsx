@@ -11,7 +11,7 @@ import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces'
 /* unit-testable).                                                     */
 /* ------------------------------------------------------------------ */
 
-/** Half-extents of the walkable thermae floor (rectangular clamp; v1 has no furniture collision). */
+/** Half-extents of the walkable thermae floor. */
 export const BATHHOUSE_FLOOR_HALF_X = 12;
 export const BATHHOUSE_FLOOR_HALF_Z = 5;
 /** Player spawn, just inside the thermae door on the south wall (apodyterium). */
@@ -22,12 +22,79 @@ export const BATHHOUSE_EXIT_MIN_Z = 4.9;
 export const BATHHOUSE_EXIT_CENTER_X = -9;
 export const BATHHOUSE_EXIT_HALF_WIDTH = 1.6;
 
-/** Clamp a world position to the walkable thermae floor. */
+/** Chase-camera yaw, matching the city's initial yaw (CityHubScene): the camera
+ * sits south of the player looking north, so stick/key up walks INTO the
+ * thermae (away from the south door) and right is east — toward the
+ * tepidarium, caldarium, and frigidarium in room order, as in the city. */
+export const BATHHOUSE_CAM_YAW = Math.PI;
+
+/** Player body radius used by the furniture/wall push-outs (tavern pattern). */
+const BATHHOUSE_PLAYER_RADIUS = 0.35;
+
+/** Solid rectangles: partition walls (doorway z -1.1..1.1 left open), pool
+ * basins, and benches. Expanded by the player radius at clamp time. */
+const BATHHOUSE_RECT_BLOCKERS: { minX: number; maxX: number; minZ: number; maxZ: number }[] = [
+  // Partitions at x -6 / 0 / 6, segments z -5..-1.1 and 1.1..5.
+  ...[-6, 0, 6].flatMap((x) => [
+    { minX: x - 0.25, maxX: x + 0.25, minZ: -5, maxZ: -1.1 },
+    { minX: x - 0.25, maxX: x + 0.25, minZ: 1.1, maxZ: 5 },
+  ]),
+  // Pools: tepidarium, caldarium, frigidarium (rim included).
+  { minX: -5.4, maxX: -0.6, minZ: -3.9, maxZ: -1.1 },
+  { minX: 0.35, maxX: 5.65, minZ: -4.15, maxZ: -0.85 },
+  { minX: 7.6, maxX: 10.4, minZ: -3.9, maxZ: -1.1 },
+  // Benches (apodyterium pair is rotated; the rest face the pools).
+  { minX: -11.5, maxX: -10.9, minZ: -2.6, maxZ: -0.4 },
+  { minX: -11.5, maxX: -10.9, minZ: 0.4, maxZ: 2.6 },
+  { minX: -4.1, maxX: -1.9, minZ: 3.9, maxZ: 4.5 },
+  { minX: 1.9, maxX: 4.1, minZ: 3.9, maxZ: 4.5 },
+  { minX: 7.9, maxX: 10.1, minZ: 3.9, maxZ: 4.5 },
+];
+
+/** Straton stands at his station; the player talks to him, not through him. */
+const BATHHOUSE_CIRCLE_BLOCKERS: { x: number; z: number; r: number }[] = [
+  { x: -9, z: 2.2, r: 0.45 },
+];
+
+/** Clamp a world position to the walkable thermae floor, pushing out of
+ * partition walls, pools, benches, and Straton. Doorways stay open. */
 export function clampToBathhouseFloor(x: number, z: number): [number, number] {
-  return [
-    Math.max(-BATHHOUSE_FLOOR_HALF_X, Math.min(BATHHOUSE_FLOOR_HALF_X, x)),
-    Math.max(-BATHHOUSE_FLOOR_HALF_Z, Math.min(BATHHOUSE_FLOOR_HALF_Z, z)),
-  ];
+  let cx = Math.max(-BATHHOUSE_FLOOR_HALF_X, Math.min(BATHHOUSE_FLOOR_HALF_X, x));
+  let cz = Math.max(-BATHHOUSE_FLOOR_HALF_Z, Math.min(BATHHOUSE_FLOOR_HALF_Z, z));
+  for (const b of BATHHOUSE_RECT_BLOCKERS) {
+    const minX = b.minX - BATHHOUSE_PLAYER_RADIUS;
+    const maxX = b.maxX + BATHHOUSE_PLAYER_RADIUS;
+    const minZ = b.minZ - BATHHOUSE_PLAYER_RADIUS;
+    const maxZ = b.maxZ + BATHHOUSE_PLAYER_RADIUS;
+    if (cx > minX && cx < maxX && cz > minZ && cz < maxZ) {
+      const toWest = cx - minX;
+      const toEast = maxX - cx;
+      const toNorth = cz - minZ;
+      const toSouth = maxZ - cz;
+      const m = Math.min(toWest, toEast, toNorth, toSouth);
+      if (m === toWest) cx = minX;
+      else if (m === toEast) cx = maxX;
+      else if (m === toNorth) cz = minZ;
+      else cz = maxZ;
+    }
+  }
+  for (const b of BATHHOUSE_CIRCLE_BLOCKERS) {
+    const dx = cx - b.x;
+    const dz = cz - b.z;
+    const d = Math.hypot(dx, dz);
+    const min = b.r + BATHHOUSE_PLAYER_RADIUS;
+    if (d < min) {
+      if (d < 1e-6) cz = b.z + min;
+      else {
+        cx = b.x + (dx / d) * min;
+        cz = b.z + (dz / d) * min;
+      }
+    }
+  }
+  // Push-outs near a wall could nudge past the floor edge; re-clamp.
+  cx = Math.max(-BATHHOUSE_FLOOR_HALF_X, Math.min(BATHHOUSE_FLOOR_HALF_X, cx));
+  cz = Math.max(-BATHHOUSE_FLOOR_HALF_Z, Math.min(BATHHOUSE_FLOOR_HALF_Z, cz));
+  return [cx, cz];
 }
 
 /** True when the player walks back through the thermae door (south wall). */
@@ -474,7 +541,7 @@ function BathhousePlayerRig({ onExitRef, keysRef, stickRef, onPosition }: Bathho
   const body = useRef<THREE.Group>(null);
   const pos = useRef<[number, number]>([BATHHOUSE_SPAWN_X, BATHHOUSE_SPAWN_Z]);
   const yaw = useRef(Math.PI);
-  const camYaw = useRef(0);
+  const camYaw = useRef(BATHHOUSE_CAM_YAW);
   const exited = useRef(false);
   const bob = useRef(0);
 
@@ -660,7 +727,8 @@ export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors
     onInteract: () => interactRef.current(),
     onEscape: () => {
       if (talkingRef.current) stopTalking();
-      else setPoolId(null);
+      else if (poolId) setPoolId(null);
+      else setTimeout(() => onExitRef.current(), 0);
     },
   });
 
@@ -843,7 +911,7 @@ export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors
           <div
             ref={joystickRef}
             {...joystickHandlers}
-            aria-label="Move"
+            role="application" aria-label="Move"
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-neutral-950/60 border-2 border-sky-600/50 relative flex items-center justify-center touch-none select-none"
           >
             <div className="absolute top-2 w-1.5 h-1.5 rounded-full bg-sky-500/50" />

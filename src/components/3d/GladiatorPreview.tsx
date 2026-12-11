@@ -114,6 +114,7 @@ export const GladiatorPreview: React.FC<GladiatorPreviewProps> = ({ appearance, 
         <WebGLContextErrorBoundary fallbackTitle="Gladiator Preview WebGL Error" sceneName="GladiatorPreview">
           <Canvas
             shadows
+            dpr={[1, 1.5]}
             frameloop={frameloopMode}
             camera={{ position: [0, 1.2, 3.2], fov: 42, near: 0.1, far: 50 }}
             gl={{ antialias: false, powerPreference: 'high-performance' }}

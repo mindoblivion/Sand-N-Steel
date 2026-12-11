@@ -74,6 +74,21 @@ export function nearestForgeStation(x: number, z: number): ForgeStation | null {
 export const SEXTUS_FORGE_FIRST_VISIT =
   'Well met, traveler. I am Sextus Ferratus — I keep this forge, and the fire keeps me. Mind the sparks; they bite.';
 
+/** Sextus — repeat line, verbatim from the keeper registry (id 'sextus_ferratus'). */
+export const SEXTUS_FORGE_REPEAT =
+  "Your edge is nicked again. You block with the sharp side, boy — that's what the flat is for.";
+
+/** Flavour lines for the stations with no service — looking is the whole
+ * interaction (bathhouse pool pattern). No transaction, no mechanic. */
+export const FORGE_LOOK_LINES: Record<'furnace' | 'quench' | 'racks', string> = {
+  furnace:
+    'The great furnace breathes in slow, even pulls. Sextus feeds it the way other men feed a god — regularly, and without ever quite looking away.',
+  quench:
+    'The quench barrel ticks as it cools. Every blade that leaves this forge has hissed in this water and come out harder for it.',
+  racks:
+    'Fresh blades stand in the racks, edges oiled, hilts wrapped. Nothing here is decoration; Sextus would sooner burn the rack than hang a sword that cannot cut.',
+};
+
 /** Sextus Ferratus — conversation topics: repair offers, forge lore, tempering hints. */
 export const SEXTUS_FORGE_TOPICS = [
   {
@@ -546,7 +561,7 @@ function ForgePlayerRig({ onExitRef, keysRef, stickRef, onPosition }: ForgePlaye
   const body = useRef<THREE.Group>(null);
   const pos = useRef<[number, number]>([FORGE_SPAWN_X, FORGE_SPAWN_Z]);
   const yaw = useRef(Math.PI);
-  const camYaw = useRef(0);
+  const camYaw = useRef(Math.PI); // city yaw: up walks into the room, exit south (wave2 interiors fix)
   const exited = useRef(false);
   const bob = useRef(0);
 
@@ -666,6 +681,7 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
   const metSextusRef = useRef(false);
   const [nearStation, setNearStation] = useState<ForgeStation | null>(null);
   const [talking, setTalking] = useState(false);
+  const [lookId, setLookId] = useState<'furnace' | 'quench' | 'racks' | null>(null);
   const [sextusLine, setSextusLine] = useState<string>(SEXTUS_FORGE_FIRST_VISIT);
 
   // Proximity polling (cheap: 5 Hz) — drives the station prompt.
@@ -685,6 +701,8 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
       metSextusRef.current = true;
       setSextusLine(SEXTUS_FORGE_FIRST_VISIT);
       onRecordKeeperVisitRef.current?.('sextus_ferratus');
+    } else {
+      setSextusLine(SEXTUS_FORGE_REPEAT);
     }
     talkingRef.current = true;
     setTalking(true);
@@ -697,10 +715,11 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
 
   const interactWithStation = () => {
     const s = nearStationRef.current;
-    if (!s || talkingRef.current) return;
+    if (!s || talkingRef.current || lookId) return;
     if (s.id === 'sextus') startTalking();
     else if (s.id === 'anvil') onOpenTemperRef.current();
     else if (s.id === 'workbench') onOpenShopRef.current();
+    else setLookId(s.id);
   };
   const interactRef = useRef(interactWithStation);
   useEffect(() => {
@@ -714,10 +733,12 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
     joystickKnobRef,
     joystickHandlers,
   } = useInteriorInput({
-    locked: talking,
+    locked: talking || Boolean(lookId),
     onInteract: () => interactRef.current(),
     onEscape: () => {
       if (talkingRef.current) stopTalking();
+      else if (lookId) setLookId(null);
+      else setTimeout(() => onExitRef.current(), 0);
     },
   });
 
@@ -799,7 +820,7 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
           </button>
         </div>
         {/* Nearby-station prompt */}
-        {nearStation && !talking && (
+        {nearStation && !talking && !lookId && (
           <div className="absolute bottom-28 left-1/2 -translate-x-1/2 pointer-events-auto">
             <div className="bg-neutral-950/85 border border-orange-600/50 rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-[92vw]">
               <div className="min-w-0">
@@ -824,6 +845,15 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
                   Temper
                 </button>
               )}
+              {(nearStation.id === 'furnace' || nearStation.id === 'quench' || nearStation.id === 'racks') && (
+                <button
+                  type="button"
+                  onClick={() => setLookId(nearStation.id as 'furnace' | 'quench' | 'racks')}
+                  className="min-h-[44px] px-4 rounded-xl bg-orange-600/90 hover:bg-orange-500 text-neutral-950 font-serif font-bold text-sm shrink-0"
+                >
+                  Look
+                </button>
+              )}
               {nearStation.id === 'workbench' && (
                 <button
                   type="button"
@@ -833,6 +863,24 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
                   Shop
                 </button>
               )}
+            </div>
+          </div>
+        )}
+        {/* Flavour look card — furnace / quench / racks */}
+        {lookId && (
+          <div className="absolute inset-x-3 bottom-24 sm:bottom-28 z-20 flex justify-center pointer-events-none">
+            <div className="pointer-events-auto w-[min(94vw,30rem)] rounded-2xl border border-orange-600/50 bg-neutral-950/95 p-4 shadow-2xl">
+              <div className="font-serif font-black text-orange-100">
+                {FORGE_STATIONS.find((s) => s.id === lookId)?.label}
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-neutral-200">{FORGE_LOOK_LINES[lookId]}</p>
+              <button
+                type="button"
+                onClick={() => setLookId(null)}
+                className="mt-3 w-full min-h-[44px] rounded-xl bg-orange-600/90 hover:bg-orange-500 text-neutral-950 font-serif font-bold text-sm"
+              >
+                Step back
+              </button>
             </div>
           </div>
         )}
@@ -872,7 +920,7 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
           <div
             ref={joystickRef}
             {...joystickHandlers}
-            aria-label="Move"
+            role="application" aria-label="Move"
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-neutral-950/60 border-2 border-orange-600/50 relative flex items-center justify-center touch-none select-none"
           >
             <div className="absolute top-2 w-1.5 h-1.5 rounded-full bg-orange-500/50" />

@@ -540,7 +540,7 @@ function AcademyPlayerRig({ onExitRef, keysRef, stickRef, onPosition }: AcademyP
   const body = useRef<THREE.Group>(null);
   const pos = useRef<[number, number]>([ACADEMY_SPAWN_X, ACADEMY_SPAWN_Z]);
   const yaw = useRef(Math.PI);
-  const camYaw = useRef(0);
+  const camYaw = useRef(Math.PI); // city yaw: up walks into the room, exit south (wave2 interiors fix)
   const exited = useRef(false);
   const bob = useRef(0);
 
@@ -756,7 +756,8 @@ export function GladiatorAcademyInterior({
     onEscape: () => {
       if (talkingRef.current) stopTalking();
       else if (courseOpen) setCourseOpen(false);
-      else setAtriumCard(false);
+      else if (atriumCard) setAtriumCard(false);
+      else setTimeout(() => onExitRef.current(), 0);
     },
   });
 
@@ -1012,7 +1013,7 @@ export function GladiatorAcademyInterior({
           <div
             ref={joystickRef}
             {...joystickHandlers}
-            aria-label="Move"
+            role="application" aria-label="Move"
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-neutral-950/60 border-2 border-red-600/50 relative flex items-center justify-center touch-none select-none"
           >
             <div className="absolute top-2 w-1.5 h-1.5 rounded-full bg-red-500/50" />
