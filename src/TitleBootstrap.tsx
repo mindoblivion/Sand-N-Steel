@@ -9,7 +9,7 @@ import type { PlayerProfile } from './types/game';
 import type { AppProps } from './App';
 
 type RuntimeScreen = 'title' | 'create_character' | 'city_3d';
-type RuntimeAction = 'settings' | 'drive' | 'google' | 'facebook' | 'apple' | 'microsoft' | 'email';
+type RuntimeAction = 'settings' | 'drive' | 'google' | 'facebook' | 'apple' | 'microsoft' | 'email' | 'new-character';
 type RuntimeProps = AppProps;
 
 /** The title-only shell. The gameplay graph is loaded only after an explicit user action. */
@@ -28,7 +28,7 @@ export function TitleBootstrap() {
   const launchRuntime = useCallback((screen: RuntimeScreen, action?: RuntimeAction) => {
     // This is deliberately inside the explicit Continue/Play path; initial title mount
     // and account/settings entry do not preload the gameplay stage.
-    if (!action) preloadTitleStage();
+    if (!action || action === 'new-character') preloadTitleStage();
     void import('./App').then(({ default: App }) => {
       // App is imported only after a title action and receives the title's already-resolved handoff.
       setRuntime({
@@ -56,7 +56,10 @@ export function TitleBootstrap() {
       savedProfile={savedProfile}
       saveQuarantineNotice={saveQuarantineNotice}
       onContinueAdventure={() => launchRuntime('city_3d')}
-      onNewCharacter={() => launchRuntime('create_character')}
+      // SAVE-SAFETY — never straight into creation: an unreadable stored save
+      // reads as no profile here, so this tap must pass App's overwrite gate
+      // (`beginCharacterCreation`), which confirms before anything is replaced.
+      onNewCharacter={() => action('new-character')}
       onOpenDriveSync={() => action('drive')}
       onToggleMute={toggleMute}
       isMuted={isMuted}
