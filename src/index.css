@@ -226,6 +226,20 @@ canvas {
   outline: none;
 }
 
+/* A11Y (Dec 11 2026): one visible keyboard-focus indicator everywhere.
+   Mouse/touch focus is untouched (:focus-visible only); sites that remove
+   the outline with a utility keep their own ring/border treatment. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+canvas:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+}
+
 /* ── Title Screen Atmospheric Animations (Path A) ──
    CSS-only overlays: fluttering flags, warm light pulse, drifting dust.
    No WebGL, no external deps, no image assets. All layers are pointer-events:none

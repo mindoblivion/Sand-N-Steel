@@ -58,6 +58,10 @@ import { withArmaturaPledge } from './utils/armaturaPledge';
 import { applyPalmaEarns, equipPalma, purchaseDoctorePalma, unequipPalma } from './utils/palmaeState';
 import { evaluateBeats, markSeen, resolveSeenState } from './utils/coachMarks';
 import { recordKeeperVisit } from './data/keepers';
+import { applyKeeperEvent } from './utils/keeperErrands';
+import { resolveTemperLevel } from './utils/tempering';
+import { getChariotPart } from './data/chariotParts';
+import { ludiDayName } from './utils/dayRollover';
 import { recordVisitorEncounter } from './utils/visitorEncounter';
 import { purchaseVisitorOffer, type VisitorPurchaseResult } from './utils/visitorPurchase';
 const DuelScene = React.lazy(() => import('./components/duel/DuelScene').then((m) => ({ default: m.DuelScene })));
@@ -257,7 +261,7 @@ const GladiatorSchoolHub = React.lazy(() => import('./components/hub/GladiatorSc
 export interface AppProps {
   initialProfile?: PlayerProfile | null;
   currentScreen?: GameScreen;
-  initialTitleAction?: 'settings' | 'drive' | 'google' | 'facebook' | 'apple' | 'microsoft' | 'email';
+  initialTitleAction?: 'settings' | 'drive' | 'google' | 'facebook' | 'apple' | 'microsoft' | 'email' | 'new-character';
   initialSaveQuarantineNotice?: boolean;
 }
 
@@ -963,6 +967,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     else if (initialTitleAction === 'facebook') void handleFacebookSignIn();
     else if (initialTitleAction === 'apple') void handleAppleSignIn();
     else if (initialTitleAction === 'microsoft') void handleMicrosoftSignIn();
+    else if (initialTitleAction === 'new-character') handleNewCharacter();
     else handleEmailSignIn();
     // This prop is a one-shot handoff from the title bootstrap.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1155,9 +1160,21 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     const current = profileRef.current ?? profile;
     if (!current) return null;
     const result = settleRaceCompletion(current, teamSize, elapsedMs, outcome, resolveTimeState(current).day, rungId, finishPlace);
-    if (!result.ok || !saveProfile(result.profile)) return null;
-    profileRef.current = result.profile;
-    setProfile(result.profile);
+    if (!result.ok) return null;
+    // KEEPER-ERRANDS — Stablemaster/Faber race steps ride this settlement.
+    const loadout = resolveChariotLoadout(result.profile);
+    const fittedNonStock = Object.values(loadout.equipped).some(
+      (id) => !id.endsWith('_stock') && id !== 'wheels_standard'
+    );
+    const keeperProfile = applyKeeperEvent(result.profile, {
+      kind: 'race',
+      won: outcome === 'victory',
+      teamSize,
+      fittedNonStock,
+    });
+    if (!saveProfile(keeperProfile)) return null;
+    profileRef.current = keeperProfile;
+    setProfile(keeperProfile);
     return result;
   };
 
@@ -1220,8 +1237,12 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
    * field changes.
    */
   const handleRecordKeeperVisit = (keeperId: string) => {
-    const visited = recordKeeperVisit(profile, keeperId);
-    if (!visited || visited === profile) return;
+    const seen = recordKeeperVisit(profile, keeperId);
+    if (!seen) return;
+    // KEEPER-ERRANDS — the same counter-open is a familiarity visit (throttled
+    // to once per exertion day inside applyKeeperEvent), in the SAME save.
+    const visited = applyKeeperEvent(seen, { kind: 'visit', keeperId });
+    if (visited === profile) return;
     setProfile(visited);
     saveProfile(visited);
   };
@@ -1289,16 +1310,23 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
   const handleBuyChariotPart = (partId: string) => {
     const result = purchaseChariotPart(profile, partId);
     if (!result.ok) return;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, { kind: 'chariotPartBuy', partId });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
 
   /** Equip an owned chariot part — never deducts gold. */
   const handleEquipChariotPart = (partId: string) => {
     const result = equipChariotPart(profile, partId);
     if (!result.ok) return;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const slot = getChariotPart(partId)?.slot ?? '';
+    const keeperProfile = applyKeeperEvent(result.profile, {
+      kind: 'chariotPartEquip',
+      partId,
+      slot,
+    });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
 
   /**
@@ -1732,8 +1760,19 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     const awards: TriumphAwardOutcome = exhibition || !rewardSettlementAccepted
       ? { profile: ludi.profile, earned: [], titles: [] }
       : applyTriumphAwards(ludi.profile, duelTriumphStats);
-    setProfile(awards.profile);
-    saveProfile(awards.profile);
+    // KEEPER-ERRANDS — Medica/Smith/Doctore/Host/Priest duel steps ride the
+    // duel's one save. Injury is read from the PRE-duel profile (the bout was
+    // fought hurt or it was not); exhibition bouts still count as duels fought.
+    const keeperProfile = applyKeeperEvent(awards.profile, {
+      kind: 'duel',
+      won: didWin,
+      injuredBefore: !!profile.injury && profile.injury.fightsRemaining > 0,
+      weaponTemper: resolveTemperLevel(profile, profile.equipped.weapon.id),
+      doctoreTestPassed: awards.profile.story?.doctoreTestPassed === true,
+      lostToBoss: !didWin && activeOpponent.isBoss === true,
+    });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
 
     // The herald reads what the scribes just recorded, in the city after the
     // result — the same toast STORY-4a's lines and STORY-3's pointer use.
@@ -2036,7 +2075,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     const result = restAtMedicalHouse(profile);
     if (!result.ok) return false;
     const recovered = recordPhysicalRecovery(result.profile, resolveTimeState(profile).day);
-    const settled = onDayRollover(profile, recovered);
+    const settled = applyKeeperEvent(onDayRollover(profile, recovered), { kind: 'treatment' });
     setProfile(settled);
     saveProfile(settled);
     return true;
@@ -2064,7 +2103,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     const atDawn = resolveTimeState(night).phaseIndex === 0;
     const toDawn = atDawn ? advanceTimeBy(night, PHASES_PER_DAY) : advanceToNextDawn(night);
     const recovered = recordPhysicalRecovery(toDawn, resolveTimeState(profile).day);
-    const settled = onDayRollover(profile, recovered);
+    const settled = applyKeeperEvent(onDayRollover(profile, recovered), { kind: 'rest', injured: !!profile.injury?.fightsRemaining, dayName: ludiDayName(resolveTimeState(profile).day) });
     setProfile(settled);
     saveProfile(settled);
     return true;
@@ -2081,8 +2120,12 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
   const handleBuyRacingConfig = (horses: ChariotTeamSize) => {
     const result = purchaseRacingConfig(profile, horses);
     if (!result.ok) return;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, {
+      kind: 'deal',
+      keeperId: 'hanno_of_carthage',
+    });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
 
   /**
@@ -2148,8 +2191,9 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     const timed = settleLudiDeeds(onDayRollover(profile, advanceTimeBy(result.profile, 1)), {
       trained: true,
     });
-    setProfile(timed.profile);
-    saveProfile(timed.profile);
+    const keeperProfile = applyKeeperEvent(timed.profile, { kind: 'training' });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
     return intensiveSuccessLine(stat);
   };
 
@@ -2180,8 +2224,9 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     const timed = settleLudiDeeds(onDayRollover(profile, advanceTimeBy(trained, 1)), {
       trained: true,
     });
-    setProfile(timed.profile);
-    saveProfile(timed.profile);
+    const keeperProfile = applyKeeperEvent(timed.profile, { kind: 'training' });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
   
 
@@ -2196,10 +2241,11 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     if (!base) return;
     const result = purchaseStorefrontItem(base, shopId, item.id);
     if (!result.ok) return;
+    const keeperProfile = applyKeeperEvent(result.profile, { kind: 'storefrontBuy', shopId });
     // Update the ref synchronously: a second callback before React renders sees the spend.
-    profileRef.current = result.profile;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    profileRef.current = keeperProfile;
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
 
   /**
@@ -2209,11 +2255,20 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
    * counted in `profile.consumables`; it is never pushed into `profile.inventory`.
    */
   const handleBuyConsumable = (item: ConsumableItem) => {
-    if (!profile) return;
-    const result = purchaseConsumable(profile, item.id);
+    // Same same-tick guard as handleBuyItem: a rapid second tap must buy a
+    // second consumable (or be refused for gold), not silently replay the
+    // first purchase from a stale profile and swallow the tap.
+    const base = profileRef.current ?? profile;
+    if (!base) return;
+    const result = purchaseConsumable(base, item.id);
     if (!result.ok) return;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, {
+      kind: 'consumableBuy',
+      itemId: item.id,
+    });
+    profileRef.current = keeperProfile;
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
 
   /**
@@ -2225,8 +2280,9 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     if (!profile) return false;
     const result = consumeItem(profile, itemId);
     if (!result.ok) return false;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, { kind: 'consumableUse' });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
     return true;
   };
 
@@ -2248,8 +2304,9 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     if (isRumourServiceClosed(profile)) return false;
     const result = purchaseIntel(profile, opponentId);
     if (!result.ok) return false;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, { kind: 'intelBuy' });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
     return true;
   };
 
@@ -2301,8 +2358,12 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     if (!profile) return null;
     const result = leaveShrineAlms(profile);
     if (!result.ok) return result;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, {
+      kind: 'alms',
+      dayName: ludiDayName(resolveTimeState(profile).day),
+    });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
     return result;
   };
 
@@ -2314,7 +2375,11 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     // A8 — selling RAISES gold, so the peak-gold records updater rides this save
     // too. It is identity-stable when nothing moved, so a refused sale still
     // returns before any write.
-    const updated = withPeakGold(sellItem(profile, item.id));
+    const sold = sellItem(profile, item.id);
+    const updated = applyKeeperEvent(withPeakGold(sold), {
+      kind: 'sell',
+      tempered: sold !== profile && resolveTemperLevel(profile, item.id) > 0,
+    });
     if (updated === profile) return;
     setProfile(updated);
     saveProfile(updated);
@@ -2328,8 +2393,13 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
    */
   const handleTemperItem = (itemId: string) => {
     if (!profile) return;
-    const updated = purchaseTemper(profile, itemId);
-    if (updated === profile) return;
+    const tempered = purchaseTemper(profile, itemId);
+    if (tempered === profile) return;
+    const updated = applyKeeperEvent(tempered, {
+      kind: 'temper',
+      itemId,
+      level: resolveTemperLevel(tempered, itemId),
+    });
     setProfile(updated);
     saveProfile(updated);
   };
@@ -2354,8 +2424,12 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     if (!profile) return;
     const result = purchaseStableQuality(profile, grade);
     if (!result.ok) return;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, {
+      kind: 'deal',
+      keeperId: 'hanno_of_carthage',
+    });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
 
   /** P6 — the Imperial Stable's conditioning ladder, through the P4 transaction. */
@@ -2363,8 +2437,12 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     if (!profile) return;
     const result = purchaseStableConditioning(profile, level);
     if (!result.ok) return;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, {
+      kind: 'deal',
+      keeperId: 'hanno_of_carthage',
+    });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
 
   /**
@@ -2466,8 +2544,9 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
     if (!profile) return;
     const result = purchaseDoctorePalma(profile, palmaId);
     if (!result.ok) return;
-    setProfile(result.profile);
-    saveProfile(result.profile);
+    const keeperProfile = applyKeeperEvent(result.profile, { kind: 'palmaBuy' });
+    setProfile(keeperProfile);
+    saveProfile(keeperProfile);
   };
 
   const handleResetGame = () => {
@@ -2660,6 +2739,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
           <React.Suspense fallback={<WaitSurface destination="city_hub" />}>
             <TavernInterior
               onExit={() => setTavernOpen(false)}
+              onRecordKeeperVisit={handleRecordKeeperVisit}
               onOpenServices={() => {
                 setTavernOpen(false);
                 if (tavernServices) {
@@ -2676,7 +2756,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
       at the Colosseum door). */}
       {currentScreen === 'city_3d' && colosseumOpen && (
         <React.Suspense fallback={<WaitSurface destination="city_hub" />}>
-                        <ColosseumInterior onExit={() => setColosseumOpen(false)} />
+                        <ColosseumInterior onExit={() => setColosseumOpen(false)} onRecordKeeperVisit={handleRecordKeeperVisit} />
         </React.Suspense>
       )}
       {/* FORGE-INTERIOR — the smithing forge: full-screen overlay while the city stays
