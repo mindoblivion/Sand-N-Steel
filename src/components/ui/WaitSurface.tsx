@@ -83,7 +83,7 @@ export const WaitSurface: React.FC<WaitSurfaceProps> = ({ destination, rotate = 
       <div className="relative z-10 flex flex-col items-center max-w-md w-full text-center mt-auto mb-auto pb-24">
         <p className="font-serif text-lg sm:text-xl text-amber-200/90 leading-snug drop-shadow-md">{line}</p>
         <p className="mt-2 text-[11px] uppercase tracking-[0.25em] text-amber-600/90 font-serif">{gloss}</p>
-        <button type="button" data-wait-acta="cycle" onClick={cycleLine} className="mt-6 min-h-[3.5rem] w-full px-4 py-3 rounded-2xl border border-amber-900/60 bg-neutral-950/75 backdrop-blur-md text-left cursor-pointer transition-colors hover:border-amber-600/70 focus:outline-none focus:border-amber-500/80 shadow-lg">
+        <button type="button" data-wait-acta="cycle" onClick={cycleLine} className="mt-6 min-h-[3.5rem] w-full px-4 py-3 rounded-2xl border border-amber-900/60 bg-neutral-950/75 backdrop-blur-md text-left cursor-pointer transition-colors hover:border-amber-600/70 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/70 shadow-lg">
           <span className="block text-[10px] uppercase tracking-[0.3em] text-amber-500/90 font-serif mb-1">From the Acta</span>
           <span className="block text-xs text-amber-100/90 italic leading-relaxed">{keeperLineAt(lineIndex)}</span>
         </button>

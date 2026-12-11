@@ -258,7 +258,7 @@ export const TurnActionPanel: React.FC<TurnActionPanelProps> = ({
   );
 
   // CH-3a — the damage signature resolution will hand calculateAttackDamage:
-  // attacker damageDealtMult ÷ defender damageTakenMult, with the same
+  // attacker damageDealtMult × defender damageTakenMult, with the same
   // conditions (health thresholds, boss flag, attack type, Mirror Drill's
   // ledger, Spearman's Ground's bands) evaluated by the same helper.
   const estimateTraitMult = (isQuick: boolean) =>
