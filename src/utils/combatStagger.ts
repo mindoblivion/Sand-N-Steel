@@ -77,3 +77,19 @@ export function knockbackPositionZ(attackerZ: number, defenderZ: number): number
     attackerZ + direction * Math.min(Math.abs(displaced - attackerZ), ARENA_SEPARATION_MAX_M);
   return Math.max(ARENA_POSITION_MIN_M, Math.min(ARENA_POSITION_MAX_M, bySeparation));
 }
+
+/**
+ * COMBAT-POLISH (2026-12-11) — how far the knockback actually moves the
+ * victim, after both clamps. A fighter backed to the ±7.5 m wall (or already
+ * at the 9.0 m separation limit) moves less than the full 1.2 m — the duel
+ * reads this so the stagger log can say "pinned" instead of implying a
+ * displacement the player cannot see.
+ */
+export function knockbackDisplacementM(attackerZ: number, defenderZ: number): number {
+  return Math.abs(knockbackPositionZ(attackerZ, defenderZ) - defenderZ);
+}
+
+/** True when the clamps ate (nearly) all of the knockback — nowhere to reel. */
+export function isCorneredKnockback(attackerZ: number, defenderZ: number): boolean {
+  return knockbackDisplacementM(attackerZ, defenderZ) < KNOCKBACK_DISTANCE_M - 1e-9;
+}

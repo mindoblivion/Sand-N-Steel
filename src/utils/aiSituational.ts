@@ -155,3 +155,39 @@ export function applyAISituationalRead(input: AISituationalInput): CombatActionT
 
   return null;
 }
+
+/**
+ * COMBAT-AUDIT (Dec 11) — the ladder's final affordability guard.
+ *
+ * The identity and situational hooks above already refuse an action the
+ * fighter cannot afford, but the ladder itself never did: the
+ * player-blocking branch (45% power, checked BEFORE the low-stamina branch)
+ * and the standard / low-player-HP draws could all hand back a power attack
+ * at stamina below the heavy cost — even at 0 — and resolution floored the
+ * charge at 0 while the blow landed at full power. The player is gated by
+ * the panel at the same costs, so the AI was swinging heavies for free.
+ * A regular's unaffordable power also skipped its announcement (the
+ * announce gate requires `stamina >= heavyCost`), breaking the
+ * never-a-silent-heavy rule.
+ *
+ * The guard mirrors the situational hook's precedent: a power the fighter
+ * cannot afford falls back to the quick he can; below the light cost he
+ * braces instead of swinging air he cannot pay for. Every other action
+ * (block, dodge, taunt, rest, advance, net, telegraph — the telegraph is
+ * only ever chosen when the heavy is affordable) passes through untouched.
+ * Pure, so the downgrade is testable without the scene.
+ */
+export function affordableAIAction(
+  chosen: CombatActionType,
+  stamina: number,
+  lightCost: number,
+  heavyCost: number,
+): CombatActionType {
+  if (chosen === 'power_attack' && stamina < heavyCost) {
+    return stamina >= lightCost ? 'quick_attack' : 'shield_block';
+  }
+  if (chosen === 'quick_attack' && stamina < lightCost) {
+    return 'shield_block';
+  }
+  return chosen;
+}

@@ -17,7 +17,7 @@
  *     `blockPenetrationFor`, `effectiveBlockReduction`
  *   • the hit stage     — `hitAgilityFor`, `critChanceFor`
  *   • the damage stage  — `damageDealtMultiplier`, `damageTakenMultiplier`,
- *     `resolveTraitMult` (the numerator/denominator pair `calculateAttackDamage`'s
+ *     `resolveTraitMult` (the dealt×taken pair `calculateAttackDamage`'s
  *     `traitMult` takes)
  *   • the evasion stage — `passiveEvadeChance`
  *   • Mirror Drill's per-type ledger — `recordHitType`
@@ -409,7 +409,13 @@ export function damageTakenMultiplier(
 
 /**
  * The `traitMult` a blow carries into `calculateAttackDamage`: everything the
- * attacker deals more, divided by everything the defender takes less.
+ * attacker deals more, TIMES everything the defender takes. Both channels are
+ * plain multipliers on damage (Colossus Hide / Mirror Drill carry
+ * `damageTakenMult: 0.92` for "take 8% less", Thracia 0.95), so they compose
+ * by multiplication — dividing by the taken channel inverted every
+ * damage-reduction trait into a damage increase (0.92 became +8.7% taken).
+ * This matches the Fate channel, which multiplies its 0.98 taken factor
+ * post-formula for exactly that reason.
  */
 export function resolveTraitMult(
   attacker: FighterModifiers,
@@ -418,8 +424,8 @@ export function resolveTraitMult(
 ): number {
   const dealt = damageDealtMultiplier(attacker, ctx);
   const taken = damageTakenMultiplier(defender, ctx);
-  if (!isFiniteNumber(dealt) || !isFiniteNumber(taken) || taken <= 0) return 1;
-  return dealt / taken;
+  if (!isFiniteNumber(dealt) || !isFiniteNumber(taken) || dealt < 0 || taken < 0) return 1;
+  return dealt * taken;
 }
 
 /**

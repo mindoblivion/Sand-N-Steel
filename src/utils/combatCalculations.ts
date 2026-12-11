@@ -130,8 +130,10 @@ export function calculateHitChance(
  * @param blockReduction   defender's weapon.blockReduction (0–1 fraction absorbed)
  * @param rageMultiplier  damage multiplier for rage mode (default 1.0 = no rage)
  * @param traitMult       CH-3a — the armatura/palma damage signature
- *                        (attacker `damageDealtMult` ÷ defender
- *                        `damageTakenMult`), multiplied at the same stage as
+ *                        (attacker `damageDealtMult` × defender
+ *                        `damageTakenMult`; both are plain damage
+ *                        multipliers, so a 0.92 taken factor reduces the
+ *                        blow), multiplied at the same stage as
  *                        the rage multiplier.  Defaults to 1.0, which is the
  *                        identity: every pre-CH-3a expectation is unchanged.
  */

@@ -54,7 +54,7 @@ export interface FateCombatBonuses {
   /**
    * Incoming-damage multiplier (Shield Savant, ×0.98 per stack). Applied
    * POST-FORMULA on damage the player takes, Riposte-style — never inside
-   * the traitMult chain, whose denominator would invert it (brief §2).
+   * the traitMult chain (brief §2).
    */
   damageTakenMultiplier: number;
   /**
@@ -244,8 +244,7 @@ export function fateConditionalDamageMultiplier(
  * Shield Savant: incoming damage ×0.98 per stack. The card's value is
  * already negative (−0.02), so the plain product gives 0.98^stacks — but
  * the product is only ever applied POST-FORMULA on damage the player
- * takes, never inside the traitMult chain (brief §2: the denominator
- * inverts it).
+ * takes, never inside the traitMult chain (brief §2).
  */
 export function fateDamageTakenMultiplier(ownedCardIds: string[]): number {
   return productForKind(ownedCardIds, 'damage_taken_pct');
