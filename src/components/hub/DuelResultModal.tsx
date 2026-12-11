@@ -328,6 +328,9 @@ export const DuelResultModal: React.FC<DuelResultModalProps> = ({
         />
       )}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={didWin ? 'Victory' : stats.outcome === 'withdrawn' ? 'Withdrawn' : 'Defeat'}
         className={`border-2 rounded-3xl p-5 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-y-contain shadow-2xl animate-fadeIn text-amber-100 ${
           didWin
             ? 'bg-neutral-900 border-amber-500/80'

@@ -270,7 +270,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
             <div data-preview-loading="true" role="status" aria-live="polite" className="absolute inset-0 z-20 flex flex-col items-center justify-end gap-2 bg-neutral-950/90 px-6 pb-6 text-center">
               <p className="font-serif text-xs font-bold uppercase tracking-[0.2em] text-amber-200">Preparing fighter</p>
               <p className="text-[10px] text-neutral-400">Loading the selected gladiator model</p>
-              <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-neutral-800" aria-label="Model loading">
+              <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-neutral-800" role="progressbar" aria-label="Model loading">
                 <div className="h-full w-1/3 rounded-full bg-amber-400 animate-pulse" />
               </div>
             </div>
@@ -369,7 +369,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-neutral-950 border border-amber-600/60 rounded-xl px-4 py-2.5 text-amber-100 font-serif font-bold text-sm focus:outline-none focus:border-amber-400 min-h-[48px]"
+                    className="w-full bg-neutral-950 border border-amber-600/60 rounded-xl px-4 py-2.5 text-amber-100 font-serif font-bold text-sm focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/70 min-h-[48px]"
                     maxLength={20}
                   />
                 </div>

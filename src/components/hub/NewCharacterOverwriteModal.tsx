@@ -92,6 +92,7 @@ export const NewCharacterOverwriteModal: React.FC<NewCharacterOverwriteModalProp
         className="w-full bg-neutral-900 border-2 border-red-800/80 rounded-3xl shadow-2xl text-amber-100 flex flex-col max-h-[94dvh]"
         style={{ width: 'min(520px, 94vw)' }}
         role="dialog"
+        aria-modal="true"
         aria-label="Start over"
       >
         <div className="h-1.5 shrink-0 rounded-t-3xl bg-gradient-to-r from-red-800 via-red-500 to-red-800" />

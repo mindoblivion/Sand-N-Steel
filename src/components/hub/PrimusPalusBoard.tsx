@@ -162,7 +162,7 @@ export const PrimusPalusBoard: React.FC<PrimusPalusBoardProps> = ({ profile }) =
         ) : (
           <div
             data-board-player="unchalked"
-            aria-label="An unchalked line"
+            role="img" aria-label="An unchalked line"
             className="h-5 border-b border-dashed border-neutral-700"
           />
         )}

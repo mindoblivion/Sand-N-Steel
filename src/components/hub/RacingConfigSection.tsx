@@ -172,7 +172,7 @@ export const RacingConfigSection: React.FC<RacingConfigSectionProps> = ({
           <button
             data-racing-action="select"
             onClick={() => handleSelect(config)}
-            disabled={isSelected}
+            disabled={isSelected || onSelectConfig === undefined}
             title={isSelected ? `${config.name} is already your selected team` : `Select ${config.name}`}
             className={`w-full min-h-[48px] py-2.5 px-2 rounded-2xl font-serif font-black text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
               isSelected
@@ -188,7 +188,7 @@ export const RacingConfigSection: React.FC<RacingConfigSectionProps> = ({
             <button
               data-racing-action="buy"
               onClick={() => handleBuy(config)}
-              disabled={!purchase.ok}
+              disabled={!purchase.ok || onBuyConfig === undefined}
               title={
                 purchase.ok
                   ? `Buy the ${config.name} team for ${config.price} gold`

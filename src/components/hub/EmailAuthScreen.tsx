@@ -78,7 +78,7 @@ export const EmailAuthScreen: React.FC<EmailAuthScreenProps> = ({
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-neutral-950/95 px-6">
+    <div role="dialog" aria-modal="true" aria-label={mode === 'signin' ? 'Sign in with email' : 'Create account with email'} className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-neutral-950/95 px-6">
       {/* Back button */}
       <button
         type="button"
@@ -93,15 +93,16 @@ export const EmailAuthScreen: React.FC<EmailAuthScreenProps> = ({
 
       {/* Panel */}
       <div className="w-full max-w-sm flex flex-col gap-5 bg-neutral-900/80 border border-amber-900/40 rounded-2xl p-7 shadow-2xl">
-        <h1 className="font-serif text-2xl text-amber-200 text-center tracking-wide">
+        <h2 className="font-serif text-2xl text-amber-200 text-center tracking-wide">
           {mode === 'signin' ? 'Sign In' : 'Create Account'}
-        </h1>
+        </h2>
 
         {/* Mode toggle */}
         <div className="flex gap-2 p-1 bg-neutral-800/60 rounded-full">
           <button
             type="button"
             onClick={() => switchMode('signin')}
+            aria-pressed={mode === 'signin'}
             className={`flex-1 py-2 rounded-full font-serif text-sm uppercase tracking-wider transition-all ${
               mode === 'signin'
                 ? 'bg-[#4a0d0d] text-amber-50 shadow-lg'
@@ -113,6 +114,7 @@ export const EmailAuthScreen: React.FC<EmailAuthScreenProps> = ({
           <button
             type="button"
             onClick={() => switchMode('register')}
+            aria-pressed={mode === 'register'}
             className={`flex-1 py-2 rounded-full font-serif text-sm uppercase tracking-wider transition-all ${
               mode === 'register'
                 ? 'bg-[#4a0d0d] text-amber-50 shadow-lg'
@@ -125,35 +127,46 @@ export const EmailAuthScreen: React.FC<EmailAuthScreenProps> = ({
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <label htmlFor="email-auth-email" className="sr-only">Email</label>
           <input
+            id="email-auth-email"
+            name="email"
             type="email"
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
-            className="w-full px-4 py-3 rounded-lg bg-neutral-800/80 border border-neutral-700 text-amber-50 placeholder-neutral-500 text-sm focus:outline-none focus:border-amber-600/60 transition-colors"
+            className="w-full px-4 py-3 rounded-lg bg-neutral-800/80 border border-neutral-700 text-amber-50 placeholder-neutral-400 text-sm focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/70 transition-colors"
           />
+          <label htmlFor="email-auth-password" className="sr-only">Password</label>
           <input
+            id="email-auth-password"
+            name="password"
             type="password"
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-            className="w-full px-4 py-3 rounded-lg bg-neutral-800/80 border border-neutral-700 text-amber-50 placeholder-neutral-500 text-sm focus:outline-none focus:border-amber-600/60 transition-colors"
+            className="w-full px-4 py-3 rounded-lg bg-neutral-800/80 border border-neutral-700 text-amber-50 placeholder-neutral-400 text-sm focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/70 transition-colors"
           />
           {mode === 'register' && (
+            <>
+            <label htmlFor="email-auth-confirm-password" className="sr-only">Confirm password</label>
             <input
+              id="email-auth-confirm-password"
+              name="confirm-password"
               type="password"
               placeholder="Confirm Password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
-              className="w-full px-4 py-3 rounded-lg bg-neutral-800/80 border border-neutral-700 text-amber-50 placeholder-neutral-500 text-sm focus:outline-none focus:border-amber-600/60 transition-colors"
+              className="w-full px-4 py-3 rounded-lg bg-neutral-800/80 border border-neutral-700 text-amber-50 placeholder-neutral-400 text-sm focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/70 transition-colors"
             />
+            </>
           )}
 
           {error && (
-            <p className="text-red-400 text-xs text-center">{error}</p>
+            <p role="alert" className="text-red-300 text-xs text-center">{error}</p>
           )}
 
           <button

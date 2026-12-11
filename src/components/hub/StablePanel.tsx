@@ -120,7 +120,7 @@ export const StablePanel: React.FC<StablePanelProps> = ({
             <button
               data-stable-action="quality"
               onClick={buyQuality}
-              disabled={!qualityCheck.ok}
+              disabled={!qualityCheck.ok || onBuyQuality === undefined}
               title={
                 qualityCheck.ok
                   ? `Buy ${nextQuality.name} for ${nextQuality.price} gold`
@@ -189,7 +189,7 @@ export const StablePanel: React.FC<StablePanelProps> = ({
             <button
               data-stable-action="conditioning"
               onClick={buyConditioning}
-              disabled={!conditioningCheck.ok}
+              disabled={!conditioningCheck.ok || onBuyConditioning === undefined}
               title={
                 conditioningCheck.ok
                   ? `Buy conditioning level ${nextLevel} for ${conditioningPrice} gold`

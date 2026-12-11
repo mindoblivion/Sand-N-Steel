@@ -17,6 +17,7 @@ import {
   type BountyRungState,
 } from '../../utils/bountyLadder';
 import { KeeperPlate } from './KeeperPlate';
+import { KeeperErrandCard } from './KeeperErrandCard';
 
 interface BountyBoardPanelProps {
   profile: PlayerProfile;
@@ -145,6 +146,7 @@ export const BountyBoardPanel: React.FC<BountyBoardPanelProps> = ({
       {BOARD_KEEPER && (
         <div className="mb-3">
           <KeeperPlate keeper={BOARD_KEEPER} line={keeperLine(BOARD_KEEPER)} />
+          <KeeperErrandCard keeper={BOARD_KEEPER} profile={profile} />
         </div>
       )}
 

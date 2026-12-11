@@ -121,6 +121,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({ isOpen, 
         className="w-full bg-neutral-900 border-2 border-red-800/80 rounded-3xl shadow-2xl text-amber-100 flex flex-col max-h-[94dvh]"
         style={{ width: 'min(560px, 94vw)' }}
         role="dialog"
+        aria-modal="true"
         aria-label="Delete account"
       >
         <div className="h-1.5 shrink-0 rounded-t-3xl bg-gradient-to-r from-red-800 via-red-500 to-red-800" />
@@ -215,7 +216,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({ isOpen, 
                     placeholder="Password"
                     aria-label="Password"
                     autoComplete="current-password"
-                    className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-700 text-amber-50 placeholder-neutral-500 text-sm focus:outline-none focus:border-red-600/60 transition-colors"
+                    className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-neutral-900 border border-neutral-700 text-amber-50 placeholder-neutral-400 text-sm focus:outline-none focus:border-red-400 focus:ring-2 focus:ring-red-400/70 transition-colors"
                   />
                 ) : (
                   <p className="text-xs text-neutral-400 leading-relaxed">

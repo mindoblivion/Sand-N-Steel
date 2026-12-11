@@ -49,6 +49,11 @@ export const VisitorPanel: React.FC<VisitorPanelProps> = ({
     ? resolveVisitorBargainPrice(offered, selected.visitor.bargainRate)
     : null;
   const affordable = price !== null && canDebitGold(profile.gold, price);
+  const canonicalPrice = offered && typeof offered.price === 'number' ? offered.price : null;
+  const saving = price !== null && canonicalPrice !== null ? canonicalPrice - price : 0;
+  const ownedCopies = selected?.offerItemId
+    ? profile.inventory.filter((item) => item.id === selected.offerItemId).length
+    : 0;
 
   const buy = () => {
     if (!selected) return;
@@ -149,7 +154,17 @@ export const VisitorPanel: React.FC<VisitorPanelProps> = ({
                 <div className="mt-2 flex items-center gap-1 text-xs text-amber-200">
                   <Coins className="h-3.5 w-3.5" />
                   {price === null ? 'Price unavailable' : `${price} gold`}
+                  {saving > 0 && canonicalPrice !== null && (
+                    <span className="text-neutral-400">
+                      (catalogue {canonicalPrice} gold — you save {saving})
+                    </span>
+                  )}
                 </div>
+                {ownedCopies > 0 && (
+                  <p className="mt-1 text-[11px] text-green-400">
+                    You already own ×{ownedCopies}; this buys a spare copy.
+                  </p>
+                )}
               </div>
             </div>
             <button

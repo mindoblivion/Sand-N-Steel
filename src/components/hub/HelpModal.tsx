@@ -18,7 +18,7 @@ interface HelpModalProps {
 export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
   return (
     <div className="fixed inset-0 bg-neutral-950/80 backdrop-blur-md z-40 flex items-center justify-center p-4">
-      <div className="bg-neutral-900 border-2 border-amber-500/80 rounded-3xl p-5 sm:p-7 max-w-lg w-full shadow-2xl animate-fadeIn text-amber-100 flex flex-col max-h-[85vh]">
+      <div role="dialog" aria-modal="true" aria-label="Combat Notes" className="bg-neutral-900 border-2 border-amber-500/80 rounded-3xl p-5 sm:p-7 max-w-lg w-full shadow-2xl animate-fadeIn text-amber-100 flex flex-col max-h-[85vh]">
         {/* HEADER */}
         <div className="flex justify-between items-center mb-4 shrink-0">
           <h3 className="font-serif font-black text-xl text-amber-200 flex items-center gap-2">

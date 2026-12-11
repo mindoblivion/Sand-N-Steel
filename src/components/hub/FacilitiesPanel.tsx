@@ -12,6 +12,26 @@ import {
   resolveFacilities,
 } from '../../utils/facilityProgression';
 
+/**
+ * What each next level actually unlocks — the gates `facilityProgression`
+ * enforces, stated before the price is paid. The panel previously sold
+ * 500–1,400g buildings without saying what any of them did.
+ */
+const NEXT_LEVEL_BENEFIT: Record<FacilityId, [string, string]> = {
+  stable: [
+    'Unlocks Racing Bred teams (quality grade 2).',
+    'Unlocks Champion Bloodline (grade 3) and conditioning levels 4–5.',
+  ],
+  yard: [
+    'Stat training drops to 22 gold per character level (from 25).',
+    'Stat training drops to 20 gold per character level.',
+  ],
+  workshop: [
+    'Unlocks temper level 2 on owned gear.',
+    'Unlocks temper level 3 and the two champion Gilded armour pieces in shops.',
+  ],
+};
+
 interface FacilitiesPanelProps {
   profile: PlayerProfile;
   /** P6 — `App` runs `purchaseFacility` and writes the save. */
@@ -73,10 +93,15 @@ export const FacilitiesPanel: React.FC<FacilitiesPanelProps> = ({ profile, onBuy
                     : facility.levels[level - 1]?.name ?? 'Built'}
                 </p>
                 {next && (
-                  <p className="text-[11px] font-mono text-neutral-300 mt-1">
-                    Next: <strong className="text-amber-200">{next.name}</strong> ·{' '}
-                    <strong className="text-yellow-400">{next.price} Gold</strong>
-                  </p>
+                  <>
+                    <p className="text-[11px] font-mono text-neutral-300 mt-1">
+                      Next: <strong className="text-amber-200">{next.name}</strong> ·{' '}
+                      <strong className="text-yellow-400">{next.price} Gold</strong>
+                    </p>
+                    <p className="text-[11px] font-serif text-neutral-400 mt-1">
+                      {NEXT_LEVEL_BENEFIT[facility.id][next.level - 1]}
+                    </p>
+                  </>
                 )}
               </div>
 
@@ -89,7 +114,7 @@ export const FacilitiesPanel: React.FC<FacilitiesPanelProps> = ({ profile, onBuy
                       sounds.playCoin();
                       onBuyFacility?.(facility.id);
                     }}
-                    disabled={!eligibility.ok}
+                    disabled={!eligibility.ok || onBuyFacility === undefined}
                     title={
                       eligibility.ok
                         ? `Build ${next.name} for ${next.price} gold`

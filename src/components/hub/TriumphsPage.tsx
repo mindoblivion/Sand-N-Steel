@@ -20,7 +20,9 @@
 import React, { useState } from 'react';
 import { Award, Landmark } from 'lucide-react';
 import { PlayerProfile } from '../../types/game';
-import { deriveRank } from '../../utils/rank';
+import { deriveRank, RANK_INDEX } from '../../utils/rank';
+import { favourCosmeticsFor } from '../../utils/favourCosmetics';
+import { resolveLudiProgress } from '../../utils/ludiCalendar';
 import { TRIUMPH_BANNER_PART_ID, getChariotPart } from '../../data/chariotParts';
 import { ownsChariotPart } from '../../utils/chariotLoadout';
 import {
@@ -165,6 +167,17 @@ export const TriumphsPage: React.FC<TriumphsPageProps> = ({
               </div>
 
               <p className="text-[11px] font-serif italic text-neutral-400">{triumph.blurb}</p>
+              {/* ECON-W2 — fame is both rank evidence and Triumph currency:
+                  warn, with printed numbers, when this buy would drop the
+                  derived rank. Display only; the price/rules are unchanged. */}
+              {!isOwned && eligibility.ok && (() => {
+                const after = deriveRank({ ...profile, fame: profile.fame - triumph.price });
+                return RANK_INDEX[after] < RANK_INDEX[rank] ? (
+                  <p className="text-[10px] font-mono text-amber-300" data-rank-drop-warning>
+                    Spending {fameLabel(triumph.price)} fame would drop your rank from {rank} to {after} until you earn it back.
+                  </p>
+                ) : null;
+              })()}
 
               {isOwned ? (
                 <div className="mt-auto flex flex-col gap-1">
@@ -314,6 +327,23 @@ export const TriumphsPage: React.FC<TriumphsPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* ECON-W2 — Favour (alms/laurel honour) finally buys recognition:
+          derived cosmetic unlocks at printed thresholds, never spent, so
+          the 7/30/100 deed thresholds can never be undone by claiming. */}
+      <section data-favour-cosmetics className="flex flex-col gap-2" aria-label="Shrine honours">
+        <h4 className="font-serif font-bold text-xs uppercase tracking-wider text-amber-300">
+          Shrine honours · Favour {resolveLudiProgress(profile).favour}
+        </h4>
+        <ul className="flex flex-col gap-1.5">
+          {favourCosmeticsFor(profile).map(({ cosmetic, unlocked }) => (
+            <li key={cosmetic.id} data-favour-cosmetic={cosmetic.id} data-unlocked={unlocked ? 'true' : 'false'}
+              className={`rounded-xl border px-2.5 py-2 text-[11px] font-serif ${unlocked ? 'border-amber-500/60 bg-amber-500/10 text-amber-100' : 'border-neutral-800 bg-neutral-950/60 text-neutral-400'}`}>
+              <strong>{cosmetic.name}</strong> — {unlocked ? 'Unlocked' : `at ${cosmetic.favourRequired} Favour`}. {cosmetic.blurb} Cosmetic only; Favour is never spent.
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <p className="text-[10px] font-serif italic text-neutral-500">
         A title you buy is the title the scribes read from your record, and every title you own stays

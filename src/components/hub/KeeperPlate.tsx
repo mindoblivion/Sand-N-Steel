@@ -1,9 +1,15 @@
 import React, { useEffect } from 'react';
 import type { Keeper } from '../../data/keepers';
-import { keeperVoiceKindForVisit, playKeeperVoice, stopKeeperVoice } from '../../audio/keeperVoice';
+import { keeperVoiceKindForLine, playKeeperVoice, stopKeeperVoice } from '../../audio/keeperVoice';
 
-/** Per-keeper visit counter this session, so repeat/state lines rotate. */
-const voiceVisits = new Map<string, number>();
+/**
+ * The plate that currently owns the voice, if any. Two plates can be on
+ * screen at once (the Bounty Hall heads both its boards with one); without
+ * an owner, the second plate's clip killed the first's the moment it
+ * mounted, and either plate unmounting stopped the other's clip. The first
+ * plate to mount speaks; later plates stay silent until it closes.
+ */
+let voiceOwner: symbol | null = null;
 
 interface KeeperPlateProps {
   keeper: Keeper;
@@ -32,16 +38,25 @@ function initialsOf(name: string): string {
 }
 
 export const KeeperPlate: React.FC<KeeperPlateProps> = ({ keeper, line }) => {
-  // Piper voice: speak on plate open, stop on close. First-visit line means
-  // first meeting; later visits rotate repeat/state. Mute/volume/disable are
-  // respected inside playKeeperVoice via the settings record.
+  // Piper voice: speak on plate open, stop on close, with the clip that
+  // matches the line on the plate (see keeperVoiceKindForLine — the night
+  // clerk is silent). Only the owning plate speaks or stops the clip.
+  // Mute/volume/disable are respected inside playKeeperVoice.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: speak once per plate open; keeper/line are read at open only, depending on line would re-speak on a mid-visit line change.
   useEffect(() => {
-    const metBefore = line !== keeper.firstVisitLine;
-    const visits = (voiceVisits.get(keeper.id) ?? 0) + 1;
-    voiceVisits.set(keeper.id, visits);
-    playKeeperVoice(keeper.id, keeperVoiceKindForVisit(metBefore, visits));
-    return () => stopKeeperVoice();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const kind = keeperVoiceKindForLine(keeper, line);
+    if (!kind || voiceOwner !== null) return;
+    const owner = Symbol(keeper.id);
+    voiceOwner = owner;
+    playKeeperVoice(keeper.id, kind);
+    return () => {
+      if (voiceOwner === owner) {
+        voiceOwner = null;
+        stopKeeperVoice();
+      }
+    };
+    // Speak once per plate open; a line change mid-visit (gold spent below
+    // the floor, say) does not re-speak over the player.
   }, [keeper.id]);
 
   return (

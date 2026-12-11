@@ -57,10 +57,10 @@ export const TemperControl: React.FC<TemperControlProps> = ({ profile, item, onT
 
         <button
           onClick={handleTemper}
-          disabled={!eligibility.ok}
+          disabled={!eligibility.ok || onTemper === undefined}
           title={rejection ?? `Temper for ${cost} gold`}
           className={`min-h-[48px] px-4 py-2 rounded-xl text-[11px] font-serif font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
-            eligibility.ok
+            eligibility.ok && onTemper !== undefined
               ? 'bg-amber-600 hover:bg-amber-500 text-neutral-950 active:scale-95'
               : 'bg-neutral-900 text-neutral-600 border border-neutral-800 cursor-not-allowed'
           }`}
