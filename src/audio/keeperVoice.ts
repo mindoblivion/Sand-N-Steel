@@ -14,7 +14,8 @@
  */
 
 import { assetUrl } from '../utils/assetUrl';
-import { getSettings } from '../services/settings';
+import type { Keeper } from '../data/keepers';
+import { getSettings, subscribeSettings } from '../services/settings';
 
 export type KeeperVoiceKind = 'first' | 'repeat' | 'state';
 
@@ -54,7 +55,48 @@ export function keeperVoiceKindForVisit(metBefore: boolean, visitCount: number):
   return visitCount % 2 === 0 ? 'state' : 'repeat';
 }
 
+/**
+ * Which clip matches the line actually on the plate, or `null` for silence.
+ *
+ * The plate used to infer "met before" from `line !== firstVisitLine`, so a
+ * FIRST visit that opened on a state line (broke/injured) or the night
+ * clerk's line spoke a repeat/state clip, and later visits rotated to the
+ * state clip even when the printed line was an ordinary repeat/origo line.
+ * Category-matching the displayed line fixes both: state text speaks the
+ * state clip, the greeting speaks the first clip, any other keeper line
+ * speaks the repeat clip, and the night clerk — who is not the keeper and
+ * has no clip in the pack — stays silent rather than borrowing the keeper's
+ * voice.
+ */
+export function keeperVoiceKindForLine(
+  keeper: Pick<Keeper, 'firstVisitLine' | 'nightLine'> & { stateLines?: Keeper['stateLines'] },
+  line: string,
+): KeeperVoiceKind | null {
+  if (!line) return null;
+  if (keeper.nightLine && line === keeper.nightLine) return null;
+  if (keeper.stateLines && Object.values(keeper.stateLines).includes(line)) return 'state';
+  if (line === keeper.firstVisitLine) return 'first';
+  return 'repeat';
+}
+
 let current: HTMLAudioElement | null = null;
+let watchingSettings = false;
+
+/**
+ * A clip already playing obeys the toggles too: muting or switching keeper
+ * voices off mid-line silences it at once, and the music slider moves its
+ * level live. Subscribed once, on first play — never at import time.
+ */
+function watchSettings(): void {
+  if (watchingSettings) return;
+  watchingSettings = true;
+  subscribeSettings(() => {
+    if (!current) return;
+    const settings = getSettings();
+    if (settings.muted || settings.keeperVoice === false) stopKeeperVoice();
+    else current.volume = Math.max(0, Math.min(1, settings.musicVolume));
+  });
+}
 
 export function stopKeeperVoice(): void {
   if (current) {
@@ -73,6 +115,7 @@ export function playKeeperVoice(keeperId: string, kind: KeeperVoiceKind): boolea
   if (!url || typeof Audio === 'undefined') return false;
   const settings = getSettings();
   if (settings.muted || settings.keeperVoice === false) return false;
+  watchSettings();
   stopKeeperVoice();
   const audio = new Audio(url);
   audio.preload = 'auto';
