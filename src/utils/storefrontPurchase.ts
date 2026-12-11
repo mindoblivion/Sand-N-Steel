@@ -25,6 +25,7 @@ export type StorefrontPurchaseRejectionReason =
   | 'not-on-offer'
   | 'merchant-daily-limit'
   | 'facility-required'
+  | 'already-owned'
   | 'insufficient-gold';
 
 export type StorefrontPurchaseResult =

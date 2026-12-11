@@ -222,6 +222,8 @@ interface StoryEvidence {
   districtRacesCompleted: number;
   /** LADDER-1E — best District finish (1-based), or null when no valid finish is recorded. */
   districtBestFinish: number | null;
+  /** Best League finish (1-based), written by raceRecords settlement, or null. */
+  leagueBestFinish: number | null;
   flags: ResolvedStoryFlags;
 }
 
@@ -446,7 +448,7 @@ const CHAPTER_GATES: readonly (readonly GateDefinition[])[] = [
       met: (evidence) => evidence.flags.diceEnding !== undefined,
     },
   ],
-  // 5 — The Northern Trial: Champion, Valéria, the League top half (pending), the trial.
+  // 5 — The Northern Trial: Champion, Valéria, the League top half, the trial.
   [
     {
       id: 'rank-champion',
@@ -455,12 +457,15 @@ const CHAPTER_GATES: readonly (readonly GateDefinition[])[] = [
       met: (evidence) => rankAtLeast(evidence.rank, 'Champion'),
     },
     tierBossGate(3, 'tier-3-boss'),
-    pendingGate(
-      'league-top-half',
-      "Finish in the League's top half",
-      "You stand in the League's top half.",
-      'race'
-    ),
+    {
+      id: 'league-top-half',
+      // League fields 4 rivals + the player (raceTiers fieldSize), so the
+      // top half of the 5-chariot field is 1st or 2nd — stated exactly.
+      requirement: 'Finish 1st or 2nd in a League race (top half of the 5-chariot field)',
+      confirmation: "You stand in the League's top half.",
+      met: (evidence) =>
+        evidence.leagueBestFinish !== null && evidence.leagueBestFinish <= 2,
+    },
     {
       id: 'trial-done',
       requirement: 'Walk the Northern Trial',
@@ -468,10 +473,15 @@ const CHAPTER_GATES: readonly (readonly GateDefinition[])[] = [
       met: (evidence) => evidence.flags.trialDone,
     },
   ],
-  // 6 — The Laurel, Twice: Aurelius, the League final (pending), the summit.
+  // 6 — The Laurel, Twice: Aurelius, the League final, the summit.
   [
     tierBossGate(4, 'tier-4-boss'),
-    pendingGate('league-final', 'Win the League final', 'The League final is won.', 'race'),
+    {
+      id: 'league-final',
+      requirement: 'Win a League race',
+      confirmation: 'The League final is won.',
+      met: (evidence) => evidence.leagueBestFinish === 1,
+    },
     {
       id: 'summit-seen',
       requirement: 'Climb to the summit above the city',
@@ -512,6 +522,7 @@ function readEvidence(profile: PlayerProfile | null | undefined): StoryEvidence 
     rivalSchoolsWon: isRivalSchoolChallengeWon(profile),
     districtRacesCompleted: safeRacingCount(profile?.racing?.districtCompleted),
     districtBestFinish: safeRacingBestFinish(profile?.racing?.districtBestFinish),
+    leagueBestFinish: safeRacingBestFinish(profile?.racing?.leagueBestFinish),
     flags: resolveFlags(profile),
   };
 }

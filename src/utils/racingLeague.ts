@@ -204,20 +204,32 @@ export function defaultChariotTuning(): ChariotTuning {
   };
 }
 
+const TUNING_STATS: readonly (keyof ChariotTuning)[] = [
+  'reinStrength', 'axleDurability', 'wheelSpikes', 'staminaConditioning',
+];
+
+/** A stored level as a usable integer 0..MAX: fractional/malformed reads floor/clamp, never a fractional level the cost table cannot price. */
+function sanitizedTuningLevel(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(MAX_TUNING_LEVEL, Math.max(0, Math.floor(value)))
+    : 0;
+}
+
 export function resolveChariotTuning(profile: PlayerProfile | null | undefined): ChariotTuning {
   const stored = profile?.racingTuning;
   if (!stored || typeof stored !== 'object') return defaultChariotTuning();
   return {
-    reinStrength: Math.min(MAX_TUNING_LEVEL, Math.max(0, stored.reinStrength || 0)),
-    axleDurability: Math.min(MAX_TUNING_LEVEL, Math.max(0, stored.axleDurability || 0)),
-    wheelSpikes: Math.min(MAX_TUNING_LEVEL, Math.max(0, stored.wheelSpikes || 0)),
-    staminaConditioning: Math.min(MAX_TUNING_LEVEL, Math.max(0, stored.staminaConditioning || 0)),
+    reinStrength: sanitizedTuningLevel(stored.reinStrength),
+    axleDurability: sanitizedTuningLevel(stored.axleDurability),
+    wheelSpikes: sanitizedTuningLevel(stored.wheelSpikes),
+    staminaConditioning: sanitizedTuningLevel(stored.staminaConditioning),
   };
 }
 
 export function getTuningUpgradeCost(currentLevel: number): number {
-  if (currentLevel >= MAX_TUNING_LEVEL) return 0;
-  return TUNING_COSTS[currentLevel + 1] || 1000;
+  const level = sanitizedTuningLevel(currentLevel);
+  if (level >= MAX_TUNING_LEVEL) return 0;
+  return TUNING_COSTS[level + 1] ?? 1000;
 }
 
 export function purchaseTuningUpgrade(
@@ -225,6 +237,7 @@ export function purchaseTuningUpgrade(
   stat: keyof ChariotTuning
 ): { ok: true; profile: PlayerProfile } | { ok: false; reason: string } {
   if (!profile) return { ok: false, reason: 'No profile' };
+  if (!TUNING_STATS.includes(stat)) return { ok: false, reason: 'Unknown tuning stat.' };
   const currentTuning = resolveChariotTuning(profile);
   const currentLevel = currentTuning[stat];
   if (currentLevel >= MAX_TUNING_LEVEL) {

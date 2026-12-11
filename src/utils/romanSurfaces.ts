@@ -43,6 +43,7 @@ export function useRomanTexture(
 ): THREE.Texture | undefined {
   const key = `${path}|${repeat[0]}x${repeat[1]}|${srgb ? 'srgb' : 'lin'}`;
   const [tex, setTex] = useState<THREE.Texture | undefined>(() => cache.get(key));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: repeat/srgb are folded into key, which is the dependency; listing them separately would reload on every inline repeat array.
   useEffect(() => {
     const hit = cache.get(key);
     if (hit) { setTex(hit); return; }
@@ -62,8 +63,6 @@ export function useRomanTexture(
       () => { /* keep the caller's fallback material */ },
     );
     return () => { live = false; };
-    // repeat/srgb are folded into key
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, path]);
   return tex;
 }

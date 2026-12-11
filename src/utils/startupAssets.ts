@@ -35,8 +35,9 @@ export const COLOSSEUM_LOADING_PNG = '/colosseum_loading.png';
 /**
  * Every asset the boot → title sequence references, as the app serves it: the title
  * backdrop in both formats, the Colosseum loading artwork in both formats, the
- * installable-app metadata the boot path honours (the manifest and the icons it lists)
- * and the designed offline page the service worker shell falls back to.
+ * installable-app metadata the boot path honours (the manifest and the icons it lists),
+ * the designed offline page the service worker shell falls back to, and the
+ * self-hosted font stylesheet + WOFF2 subsets index.html loads (FONTSOURCE-1).
  */
 export const STARTUP_ASSETS: readonly string[] = [
   TITLE_BACKDROP_WEBP,
@@ -49,6 +50,19 @@ export const STARTUP_ASSETS: readonly string[] = [
   '/icons/icon-maskable-512.png',
   '/icons/apple-touch-icon.png',
   '/offline.html',
+  '/fonts/fonts.css',
+  '/fonts/cinzel-latin-600-normal.woff2',
+  '/fonts/cinzel-latin-ext-600-normal.woff2',
+  '/fonts/cinzel-latin-800-normal.woff2',
+  '/fonts/cinzel-latin-ext-800-normal.woff2',
+  '/fonts/cinzel-latin-900-normal.woff2',
+  '/fonts/cinzel-latin-ext-900-normal.woff2',
+  '/fonts/rajdhani-latin-500-normal.woff2',
+  '/fonts/rajdhani-latin-ext-500-normal.woff2',
+  '/fonts/rajdhani-latin-600-normal.woff2',
+  '/fonts/rajdhani-latin-ext-600-normal.woff2',
+  '/fonts/rajdhani-latin-700-normal.woff2',
+  '/fonts/rajdhani-latin-ext-700-normal.woff2',
 ];
 
 /** Documents, not files: the service worker's shell list also names these two. */

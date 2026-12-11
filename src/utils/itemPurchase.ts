@@ -15,8 +15,10 @@ import { canDebitGold } from './goldTransactions';
  *     piece bought below workshop L2 is refused even if a screen skipped
  *     `getVisibleStorefrontStock`.
  *
- * The item is added as the object the caller passed in — the shared `ITEMS_DB`
- * catalogue row — exactly as the shop screen did before this layer existed.
+ * The price charged and the row added are always the `ITEMS_DB` catalogue's,
+ * looked up by id here — never the caller-passed object's fields, so a stale
+ * or doctored copy can neither discount itself nor enter the inventory with
+ * altered stats. Printed price and charged price are the same number.
  */
 
 import { PlayerProfile, WeaponItem, ArmorItem } from '../types/game';
@@ -28,6 +30,7 @@ export type PurchaseRejectionReason =
   | 'no-profile'
   | 'unknown-item'
   | 'facility-required'
+  | 'already-owned'
   | 'insufficient-gold';
 
 export type PurchaseResult =
@@ -51,10 +54,18 @@ export function getItemPurchaseEligibility(
   if (!item || typeof item.id !== 'string' || !getItemById(item.id)) {
     return { ok: false, reason: 'unknown-item' };
   }
+  // ECON-W2 duplicate guard at transaction layer (keep catalogue-price hardening below).
+  const ownedIds = new Set([
+    profile.equipped?.weapon?.id, profile.equipped?.helm?.id,
+    profile.equipped?.chest?.id, profile.equipped?.arms?.id,
+    profile.equipped?.legs?.id, profile.equipped?.shield?.id,
+    ...(Array.isArray(profile.inventory) ? profile.inventory.map((i) => i?.id) : []),
+  ]);
+  if (ownedIds.has(item.id)) return { ok: false, reason: 'already-owned' };
   if (!isItemUnlocked(profile, item.id)) {
     return { ok: false, reason: 'facility-required' };
   }
-  if (!canAfford(profile, item.price)) {
+  if (!canAfford(profile, getItemById(item.id)!.price)) {
     return { ok: false, reason: 'insufficient-gold' };
   }
   return { ok: true };
@@ -74,12 +85,13 @@ export function purchaseItem(
   if (!eligibility.ok) return eligibility;
   if (!profile || !item) return { ok: false, reason: 'no-profile' }; // unreachable: eligibility resolved both
 
+  const catalogueItem = getItemById(item.id)!;
   return {
     ok: true,
     profile: {
       ...profile,
-      gold: profile.gold - item.price,
-      inventory: [...profile.inventory, item],
+      gold: profile.gold - catalogueItem.price,
+      inventory: [...profile.inventory, catalogueItem],
     },
   };
 }
@@ -91,6 +103,8 @@ export function describePurchaseRejection(reason: PurchaseRejectionReason): stri
       return 'No gladiator to buy for.';
     case 'unknown-item':
       return 'The merchant does not stock that.';
+    case 'already-owned':
+      return 'Already yours — gear is bought once.';
     case 'facility-required':
       return 'The Smithing Workshop must reach the Imperial Armoury first.';
     case 'insufficient-gold':

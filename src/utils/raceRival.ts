@@ -193,12 +193,64 @@ export interface RaceFieldFinishOrder {
   marginMs: number;
 }
 
+/** Sanitized race length: a positive integer lap count, else 1. */
+function sanitizedTotalLaps(totalLaps: unknown): number {
+  return typeof totalLaps === 'number' && Number.isSafeInteger(totalLaps) && totalLaps >= 1
+    ? totalLaps
+    : 1;
+}
+
+/**
+ * Has a rival finished the WHOLE race? `completedLaps` is the driver's
+ * completed-lap count, so a 3-lap District rival is not finished at lap 1 —
+ * recording its finish there compares a one-lap time against the player's
+ * full-race elapsed and places the player last in every multi-lap race.
+ */
+export function rivalHasFinishedRace(completedLaps: unknown, totalLaps: unknown): boolean {
+  return typeof completedLaps === 'number' &&
+    Number.isSafeInteger(completedLaps) &&
+    completedLaps >= sanitizedTotalLaps(totalLaps);
+}
+
+/**
+ * Project an unfinished rival's finish time at the player's finish: the
+ * player's elapsed plus ALL remaining route distance — the rest of the
+ * current lap AND every lap still to run — at the rival's pace cap.
+ * Malformed progress fails closed to a full race remaining (never a
+ * projection that beats the player on a bad reading); a non-positive or
+ * non-finite pace cap projects to +Infinity, which the field-order
+ * resolver rejects rather than inventing a place.
+ */
+export function projectRivalFinishMs(args: {
+  playerElapsedMs: number;
+  completedLaps: unknown;
+  routeDistance: unknown;
+  totalLaps: unknown;
+  paceCap: number;
+}): number {
+  const laps = sanitizedTotalLaps(args.totalLaps);
+  const completed = typeof args.completedLaps === 'number' &&
+      Number.isSafeInteger(args.completedLaps) && args.completedLaps >= 0
+    ? Math.min(args.completedLaps, laps)
+    : 0;
+  const s = typeof args.routeDistance === 'number' && Number.isFinite(args.routeDistance)
+    ? Math.min(Math.max(args.routeDistance, 0), RACE_ROUTE_LENGTH)
+    : 0;
+  const remaining = Math.max(0, (laps - completed) * RACE_ROUTE_LENGTH - s);
+  if (!Number.isFinite(args.paceCap) || args.paceCap <= 0) return Number.POSITIVE_INFINITY;
+  return args.playerElapsedMs + (remaining / args.paceCap) * 1000;
+}
+
 export function resolveFieldFinishOrder(
   finishers: readonly RaceFieldFinisher[],
 ): RaceFieldFinishOrder | null {
   if (!Array.isArray(finishers) || finishers.length < 2) return null;
   const player = finishers.find((f) => f.isPlayer);
   if (!player) return null;
+  // Exactly one player and one entry per rig: a duplicated id or a second
+  // player flag would mint two places for one rig, so it is no result.
+  if (finishers.filter((f) => f.isPlayer).length !== 1) return null;
+  if (new Set(finishers.map((f) => f.id)).size !== finishers.length) return null;
   for (const f of finishers) {
     if (
       typeof f.id !== 'string' ||

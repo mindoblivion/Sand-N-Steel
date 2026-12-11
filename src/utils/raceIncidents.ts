@@ -267,6 +267,12 @@ interface IncidentPairState {
   lastCloserId: string | null;
   /** The lateral overlap last tick (null before the first tick). */
   lastLateralOverlap: number | null;
+  /** Rig at fault for the ACTIVE incident, fixed when it fires. The drag
+      runs the incident's full duration even after the rigs separate (the
+      wall incident's pattern) — deriving fault per tick from the last
+      gap-closer / band entry lost it on separation and could flip it to
+      the innocent rig on a band re-entry mid-incident. */
+  incidentFaultId: string | null;
   /** When each rig last entered the tight band at a meta (elapsed ms). */
   bandEntryMs: Map<string, number>;
   /** Each rig's u last tick (for band-entry detection). */
@@ -345,6 +351,7 @@ function createPairState(): IncidentPairState {
     incidentUntilMs: 0,
     immunityUntilMs: 0,
     lastCloserId: null,
+    incidentFaultId: null,
     lastLateralOverlap: null,
     bandEntryMs: new Map(),
     lastU: new Map(),
@@ -702,6 +709,7 @@ export function stepIncidentSteward(
           pairState.kind = 'none';
           pairState.warningSinceMs = null;
           pairState.incidentUntilMs = 0;
+          pairState.incidentFaultId = null;
           pairState.immunityUntilMs = elapsedMs + config.postIncidentImmunityMs;
         }
         if (immune || elapsedMs < pairState.immunityUntilMs) continue;
@@ -766,6 +774,7 @@ export function stepIncidentSteward(
             const fault = tangleFault();
             const innocent = fault === a ? b : a;
             pairState.kind = 'tangle';
+            pairState.incidentFaultId = fault.id;
             pairState.incidentUntilMs = elapsedMs + config.tangleDurationMs;
             logEntry('trace-tangle', place, fault, innocent, null);
             applyIncidentEffects(a, b, pairState, fault);
@@ -796,6 +805,7 @@ export function stepIncidentSteward(
           ) {
             const innocent = closerRig === a ? b : a;
             pairState.kind = 'hub-catch';
+            pairState.incidentFaultId = closerRig.id;
             pairState.incidentUntilMs = elapsedMs + config.hubCatchDurationMs;
             logEntry('hub-catch', place, closerRig, innocent, null);
             applyIncidentEffects(a, b, pairState, closerRig);
@@ -825,15 +835,13 @@ export function stepIncidentSteward(
     faultOverride?: IncidentRigPose,
   ): void {
     if (pairState.kind === 'hub-catch') {
-      const fault = faultOverride ?? (pairState.lastCloserId === a.id ? a : pairState.lastCloserId === b.id ? b : null);
+      const fault = faultOverride ?? (pairState.incidentFaultId === a.id ? a : pairState.incidentFaultId === b.id ? b : null);
       if (fault === null) return;
       const innocent = fault === a ? b : a;
       applyEffect(fault.id, { warning: 'none', dragScale: RACE_INCIDENT_CONFIG.hubCatchDragScale });
       applyEffect(innocent.id, { warning: 'none', dragScale: RACE_INCIDENT_CONFIG.scrapeDragScale });
     } else if (pairState.kind === 'tangle') {
-      const entryA = pairState.bandEntryMs.get(a.id) ?? -Infinity;
-      const entryB = pairState.bandEntryMs.get(b.id) ?? -Infinity;
-      const fault = faultOverride ?? (entryA !== entryB ? (entryA > entryB ? a : b) : a.u >= b.u ? a : b);
+      const fault = faultOverride ?? (pairState.incidentFaultId === a.id ? a : pairState.incidentFaultId === b.id ? b : a.u >= b.u ? a : b);
       const innocent = fault === a ? b : a;
       applyEffect(fault.id, {
         warning: 'none',

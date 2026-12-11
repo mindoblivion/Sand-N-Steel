@@ -12,8 +12,9 @@
  * ── What this module is, and is not ──────────────────────────────────────
  * It is the TRIGGER, not the words: the seven lines live on the registry rows in
  * `data/keepers.ts` (`Keeper.stateLines`).  It owns no price of its own — a
- * storefront's floor is computed from the same `data/shops.ts` stock the surface
- * renders and the same `ITEMS_DB` / consumable prices its buttons charge — and it
+ * storefront's floor is computed from the same offer the surface renders
+ * (`resolveStorefrontOffer`) and the same `ITEMS_DB` / consumable prices its
+ * buttons charge — and it
  * reads no clock, no save and no profile field beyond the two that already exist
  * (`injury` through `resolveActiveInjury`, and `gold`).  No new profile field.
  *
@@ -31,7 +32,7 @@
 
 import type { Keeper, KeeperStateLines } from '../data/keepers';
 import type { StorefrontId } from '../data/shops';
-import { getVisibleStorefrontStock } from '../data/shops';
+import { resolveStorefrontOffer } from './cityRotation';
 import { ITEMS_DB } from '../data/itemsDB';
 import { CONSUMABLES } from '../data/consumables';
 import type { PlayerProfile } from '../types/game';
@@ -52,17 +53,24 @@ const PRICE_BY_ID = new Map<string, number>([
 ]);
 
 /**
- * The ids a counter actually sells this gladiator: the storefront's own stock,
- * and for the Bazaar its counted consumables — its GEAR stock is empty by design
- * (S6 moved the stall's trade to poultices and salves), so a gear-only reading
- * would call every purse broke in a shop that sells nothing.
+ * The ids a counter actually sells this gladiator TODAY: the same offer the
+ * shop screen renders (`resolveStorefrontOffer` — facility-filtered, and for
+ * the merchant the day's rotating window), and for the Bazaar its counted
+ * consumables — its GEAR stock is empty by design (S6 moved the stall's
+ * trade to poultices and salves), so a gear-only reading would call every
+ * purse broke in a shop that sells nothing.
+ *
+ * Reading the merchant's whole rare/legendary catalogue instead understated
+ * the floor (140g catalogue-wide vs 340g on a day whose window holds nothing
+ * cheaper), so a purse that could afford nothing on today's shelf never
+ * heard the broke line.
  */
 export function storefrontStock(
   shopId: StorefrontId,
   profile: PlayerProfile | null | undefined
 ): string[] {
   if (shopId === 'bazaar') return CONSUMABLES.map((item) => item.id);
-  return getVisibleStorefrontStock(shopId, profile);
+  return resolveStorefrontOffer(profile, shopId);
 }
 
 /**

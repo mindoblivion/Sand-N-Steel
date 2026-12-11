@@ -2,7 +2,7 @@ import type { ChariotTeamSize, PlayerProfile, RacingProgression } from '../types
 import { resolveRaceTier } from '../data/raceTiers';
 import type { RaceRungId } from './raceCompetitors';
 import { creditGold } from './goldTransactions';
-import { resolveClaimedLeagueTierIds, resolveLeaguePrizeAwards } from './racingLeague';
+import { resolveClaimedLeagueTierIds, resolveLeaguePoints, resolveLeaguePrizeAwards } from './racingLeague';
 
 export const MAX_RECORDED_RACE_TIME_MS = 86_400_000;
 
@@ -199,8 +199,14 @@ export function settleRaceCompletion(
   if ([completed, wins, losses, photoFinishes, rungCompleted, rungWins].some((value) => value >= Number.MAX_SAFE_INTEGER)) {
     return { ok: false, reason: 'career-counter-overflow', profile };
   }
-  const currentLeaguePoints = current.leaguePoints || 0;
+  // Same sanitizer the standing/prize readers use: a malformed stored
+  // value (negative, fractional, string, Infinity) reads as 0 instead of
+  // propagating into the save and silently voiding every prize threshold.
+  const currentLeaguePoints = resolveLeaguePoints(best.profile);
   const leaguePointsEarned = outcome === 'victory' ? economy.leaguePoints.win : economy.leaguePoints.other;
+  if (currentLeaguePoints >= Number.MAX_SAFE_INTEGER - leaguePointsEarned) {
+    return { ok: false, reason: 'career-counter-overflow', profile };
+  }
   const nextLeaguePoints = currentLeaguePoints + leaguePointsEarned;
 
   // ECON-2 — the League bonus: every tier whose points threshold is met, whose

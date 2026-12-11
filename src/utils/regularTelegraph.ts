@@ -62,3 +62,15 @@ export function shouldAnnounceRegularPower(input: RegularPowerAnnounceInput): bo
   if (!input.inRange) return false;
   return input.stamina >= input.heavyCost;
 }
+
+/**
+ * COMBAT-POLISH (2026-12-11) — a regular's announced heavy is a power
+ * attack, not a boss's overhead smash, and the log now says so and names
+ * the guaranteed answers (block mitigates and queues Riposte, dodge evades,
+ * sidestep leaves the announced line). Retreat is deliberately not named:
+ * 1.8 m may still leave the player inside a spear's reach. Boss, brother
+ * and counter wind-ups keep their own lines in the duel.
+ */
+export function regularTelegraphLogLine(attackerName: string): string {
+  return `${attackerName} winds up a heavy blow — answer it: block, dodge, or sidestep off the line!`;
+}
