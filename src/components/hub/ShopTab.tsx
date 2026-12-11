@@ -19,9 +19,10 @@ import { resolveDisplayClock } from '../../utils/dayRollover';
 // Inserted at the top of the line precedence below; it reads no price of its own.
 import { keeperStateLineFor } from '../../utils/keeperStateLines';
 import { KeeperPlate } from './KeeperPlate';
+import { KeeperErrandCard } from './KeeperErrandCard';
 import { CONSUMABLES, ConsumableItem } from '../../data/consumables';
 import { getConsumableCount } from '../../utils/consumables';
-import { ShoppingCart, Coins, Shield, Swords, Check, FlaskConical } from 'lucide-react';
+import { ShoppingCart, Coins, Shield, Swords, FlaskConical } from 'lucide-react';
 import { sounds } from '../../audio/soundEffects';
 
 interface ShopTabProps {
@@ -83,15 +84,29 @@ export const ShopTab: React.FC<ShopTabProps> = ({
   shopId = 'market',
   onRecordKeeperVisit,
 }) => {
-  const ownedItemIds = new Set([
-    profile.equipped.weapon?.id,
-    profile.equipped.helm?.id,
-    profile.equipped.chest?.id,
-    profile.equipped.arms?.id,
-    profile.equipped.legs?.id,
-    profile.equipped.shield?.id,
-    ...profile.inventory.map((i) => i.id),
-  ]);
+  /**
+   * Copies carried, by id. Equipped pieces also sit in `inventory`, so the
+   * inventory count is the copy count; the equipped fallback covers a save
+   * whose worn piece is not listed there. Owning a piece no longer blocks
+   * buying another: FORGECRAFT fuses two copies of one piece and the Armory
+   * tells the player "a spare can be bought" — the counter used to disable
+   * every owned card as "Owned", making that spare (and the craft) largely
+   * unreachable. The card now says how many are owned and sells a spare.
+   */
+  const ownedCounts = new Map<string, number>();
+  for (const item of profile.inventory) {
+    ownedCounts.set(item.id, (ownedCounts.get(item.id) ?? 0) + 1);
+  }
+  for (const worn of [
+    profile.equipped.weapon,
+    profile.equipped.helm,
+    profile.equipped.chest,
+    profile.equipped.arms,
+    profile.equipped.legs,
+    profile.equipped.shield,
+  ]) {
+    if (worn && !ownedCounts.has(worn.id)) ownedCounts.set(worn.id, 1);
+  }
 
   const copy = STOREFRONT_COPY[shopId];
   // L4 — the Elite Merchant House closes after one successful purchase this day.
@@ -175,7 +190,12 @@ export const ShopTab: React.FC<ShopTabProps> = ({
           </p>
         </div>
       )}
-      {keeper && <KeeperPlate keeper={keeper} line={displayedKeeperLine} />}
+      {keeper && (
+        <div>
+          <KeeperPlate keeper={keeper} line={displayedKeeperLine} />
+          <KeeperErrandCard keeper={keeper} profile={profile} />
+        </div>
+      )}
       <div className="bg-neutral-900/80 border-2 border-yellow-500/60 rounded-3xl p-6 shadow-xl flex justify-between items-center">
         <div>
           <h3 className="font-serif font-black text-2xl text-amber-100 uppercase mb-1">
@@ -211,6 +231,7 @@ export const ShopTab: React.FC<ShopTabProps> = ({
             {CONSUMABLES.map((item) => {
               const owned = getConsumableCount(profile, item.id);
               const canAfford = canDebitGold(profile.gold, item.price);
+              const buyable = canAfford && onBuyConsumable !== undefined;
 
               return (
                 <div
@@ -239,15 +260,21 @@ export const ShopTab: React.FC<ShopTabProps> = ({
                       sounds.playCoin();
                       onBuyConsumable?.(item);
                     }}
-                    disabled={!canAfford}
+                    disabled={!buyable}
                     className={`w-full min-h-[48px] py-3 rounded-2xl font-serif font-black text-xs sm:text-sm uppercase tracking-wider transition-all active:scale-95 cursor-pointer shadow-md flex items-center justify-center gap-2 ${
-                      canAfford
+                      buyable
                         ? 'bg-gradient-to-r from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500 text-neutral-950 border border-yellow-300'
                         : 'bg-neutral-900 text-neutral-600 border border-neutral-800 opacity-50'
                     }`}
                   >
                     <ShoppingCart className="w-4 h-4" />
-                    <span>Buy ({item.price} Gold)</span>
+                    <span>
+                      {onBuyConsumable === undefined
+                        ? 'Unavailable'
+                        : canAfford
+                          ? `Buy (${item.price} Gold)`
+                          : `Need ${item.price} Gold`}
+                    </span>
                   </button>
                 </div>
               );
@@ -265,7 +292,7 @@ export const ShopTab: React.FC<ShopTabProps> = ({
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {weapons.map((wpn) => {
-              const isOwned = ownedItemIds.has(wpn.id);
+              const ownedCount = ownedCounts.get(wpn.id) ?? 0;
               const canAfford = canDebitGold(profile.gold, wpn.price);
 
               return (
@@ -281,6 +308,11 @@ export const ShopTab: React.FC<ShopTabProps> = ({
                       </span>
                     </div>
                     <p className="text-xs text-neutral-400 mb-3">{wpn.description}</p>
+                    {ownedCount > 0 && (
+                      <p className="text-xs font-mono text-green-400 mb-3">
+                        Owned ×{ownedCount} — a spare can be forged with its twin.
+                      </p>
+                    )}
                     <div className="text-xs font-mono text-neutral-300 flex items-center gap-3 mb-4">
                       <span>Light: <strong className="text-red-400">{wpn.damageLight}</strong></span>
                       <span>Heavy: <strong className="text-red-400">{wpn.damageHeavy}</strong></span>
@@ -293,26 +325,25 @@ export const ShopTab: React.FC<ShopTabProps> = ({
                       sounds.playCoin();
                       onBuyItem(wpn);
                     }}
-                    disabled={isOwned || !canAfford || merchantSpentToday}
+                    disabled={!canAfford || merchantSpentToday}
                     className={`w-full min-h-[48px] py-3 rounded-2xl font-serif font-black text-xs sm:text-sm uppercase tracking-wider transition-all active:scale-95 cursor-pointer shadow-md flex items-center justify-center gap-2 ${
-                      isOwned
-                        ? 'bg-neutral-800 text-neutral-500 border border-neutral-700'
+                      merchantSpentToday || !canAfford
+                        ? 'bg-neutral-900 text-neutral-600 border border-neutral-800 opacity-50'
                         : canAfford
                         ? 'bg-gradient-to-r from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500 text-neutral-950 border border-yellow-300'
                         : 'bg-neutral-900 text-neutral-600 border border-neutral-800 opacity-50'
                     }`}
                   >
-                    {isOwned ? (
-                      <>
-                        <Check className="w-4 h-4 text-green-400" />
-                        <span>Owned</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart className="w-4 h-4" />
-                        <span>Buy Weapon ({wpn.price} Gold)</span>
-                      </>
-                    )}
+                    <ShoppingCart className="w-4 h-4" />
+                    <span>
+                      {merchantSpentToday
+                        ? 'Closed for today'
+                        : !canAfford
+                          ? `Need ${wpn.price} Gold`
+                          : ownedCount > 0
+                            ? `Buy spare weapon (${wpn.price} Gold)`
+                            : `Buy Weapon (${wpn.price} Gold)`}
+                    </span>
                   </button>
                 </div>
               );
@@ -330,7 +361,7 @@ export const ShopTab: React.FC<ShopTabProps> = ({
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {armors.map((arm) => {
-              const isOwned = ownedItemIds.has(arm.id);
+              const ownedCount = ownedCounts.get(arm.id) ?? 0;
               const canAfford = canDebitGold(profile.gold, arm.price);
 
               return (
@@ -346,6 +377,11 @@ export const ShopTab: React.FC<ShopTabProps> = ({
                       </span>
                     </div>
                     <p className="text-xs text-neutral-400 mb-3">{arm.description}</p>
+                    {ownedCount > 0 && (
+                      <p className="text-xs font-mono text-green-400 mb-3">
+                        Owned ×{ownedCount} — a spare can be crafted with its twin.
+                      </p>
+                    )}
                     <div className="text-xs font-mono text-neutral-300 flex items-center gap-3 mb-4">
                       <span>Defense: <strong className="text-blue-400">+{arm.defense}</strong></span>
                       {arm.healthBonus && <span>HP: <strong className="text-green-400">+{arm.healthBonus}</strong></span>}
@@ -357,26 +393,25 @@ export const ShopTab: React.FC<ShopTabProps> = ({
                       sounds.playCoin();
                       onBuyItem(arm);
                     }}
-                    disabled={isOwned || !canAfford || merchantSpentToday}
+                    disabled={!canAfford || merchantSpentToday}
                     className={`w-full min-h-[48px] py-3 rounded-2xl font-serif font-black text-xs sm:text-sm uppercase tracking-wider transition-all active:scale-95 cursor-pointer shadow-md flex items-center justify-center gap-2 ${
-                      isOwned
-                        ? 'bg-neutral-800 text-neutral-500 border border-neutral-700'
+                      merchantSpentToday || !canAfford
+                        ? 'bg-neutral-900 text-neutral-600 border border-neutral-800 opacity-50'
                         : canAfford
                         ? 'bg-gradient-to-r from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500 text-neutral-950 border border-yellow-300'
                         : 'bg-neutral-900 text-neutral-600 border border-neutral-800 opacity-50'
                     }`}
                   >
-                    {isOwned ? (
-                      <>
-                        <Check className="w-4 h-4 text-green-400" />
-                        <span>Owned</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart className="w-4 h-4" />
-                        <span>Buy Armor ({arm.price} Gold)</span>
-                      </>
-                    )}
+                    <ShoppingCart className="w-4 h-4" />
+                    <span>
+                      {merchantSpentToday
+                        ? 'Closed for today'
+                        : !canAfford
+                          ? `Need ${arm.price} Gold`
+                          : ownedCount > 0
+                            ? `Buy spare armor (${arm.price} Gold)`
+                            : `Buy Armor (${arm.price} Gold)`}
+                    </span>
                   </button>
                 </div>
               );

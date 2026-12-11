@@ -393,6 +393,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         className="w-full bg-neutral-900 border-2 border-amber-500/80 rounded-3xl shadow-2xl text-amber-100 flex flex-col max-h-[94dvh]"
         style={{ width: 'min(940px, 94vw)' }}
         role="dialog"
+        aria-modal="true"
         aria-label="Settings"
       >
         <div className="h-1.5 shrink-0 rounded-t-3xl bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-600" />
@@ -565,7 +566,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 />
                 <ToggleRow
                   label="Keeper voices"
-                  description="Shopkeepers speak their greeting aloud."
+                  description="Shopkeepers speak their greeting aloud. The Music slider below sets their volume."
                   icon={<Volume2 className="w-5 h-5" />}
                   checked={settings.keeperVoice}
                   onChange={(on) => set({ keeperVoice: on })}

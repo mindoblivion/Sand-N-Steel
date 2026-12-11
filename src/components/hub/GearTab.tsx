@@ -208,7 +208,7 @@ const ForgeCraftSection: React.FC<{
 
       {carriedWeapons.length < 2 ? (
         <p className="text-xs text-neutral-500 italic">
-          Carry two copies of a weapon to forge. A spare can be bought at the forge.
+          Carry two copies of a weapon to forge. A spare can be bought in Bazaar & Forge ("Buy spare").
         </p>
       ) : (
         <div className="flex flex-col gap-3">
@@ -233,7 +233,7 @@ const ForgeCraftSection: React.FC<{
           <div>
             <button
               onClick={handleForge}
-              disabled={!eligibility?.ok}
+              disabled={!eligibility?.ok || onCraftItems === undefined}
               title={rejection ?? (eligibility?.ok ? `Forge for ${eligibility.fee} gold` : undefined)}
               className={`min-h-[48px] px-4 py-2 rounded-xl text-xs font-serif font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
                 eligibility?.ok
@@ -393,7 +393,7 @@ const ArmorCraftSection: React.FC<{
 
       {carriedArmors.length < 2 ? (
         <p className="text-xs text-neutral-500 italic">
-          Carry two copies of a piece of armor to craft. A spare can be bought at the armorer.
+          Carry two copies of a piece of armor to craft. A spare can be bought in Bazaar & Forge ("Buy spare").
         </p>
       ) : (
         <div className="flex flex-col gap-3">
@@ -418,7 +418,7 @@ const ArmorCraftSection: React.FC<{
           <div>
             <button
               onClick={handleCraft}
-              disabled={!eligibility?.ok}
+              disabled={!eligibility?.ok || onCraftItems === undefined}
               title={rejection ?? (eligibility?.ok ? `Craft for ${eligibility.fee} gold` : undefined)}
               className={`min-h-[48px] px-4 py-2 rounded-xl text-xs font-serif font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
                 eligibility?.ok

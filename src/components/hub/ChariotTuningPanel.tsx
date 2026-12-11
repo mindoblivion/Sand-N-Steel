@@ -33,28 +33,28 @@ export const ChariotTuningPanel: React.FC<ChariotTuningPanelProps> = ({
     {
       key: 'reinStrength',
       title: 'Rein Strength & Harness',
-      description: 'Increases steering responsiveness and cornering grip during high-speed turns.',
+      description: 'Planned: steering responsiveness and cornering grip in high-speed turns.',
       icon: Wrench,
       color: 'text-cyan-400',
     },
     {
       key: 'axleDurability',
       title: 'Iron Axle Durability',
-      description: 'Strengthens the chassis against impact damage and prevents spin-outs during collisions.',
+      description: 'Planned: chassis strength against impact damage and spin-outs in collisions.',
       icon: Shield,
       color: 'text-blue-400',
     },
     {
       key: 'wheelSpikes',
       title: 'Scythe Wheel Spikes',
-      description: 'Lethal hub blades that damage and slow rival chariots when racing side-by-side.',
+      description: 'Planned: hub blades that damage and slow rival chariots side-by-side.',
       icon: Flame,
       color: 'text-red-400',
     },
     {
       key: 'staminaConditioning',
       title: 'Equine Stamina Conditioning',
-      description: 'Extends whip boost duration and speeds up horse stamina recovery on straightaways.',
+      description: 'Planned: longer whip boost and faster horse stamina recovery.',
       icon: Zap,
       color: 'text-yellow-400',
     },
@@ -80,7 +80,15 @@ export const ChariotTuningPanel: React.FC<ChariotTuningPanelProps> = ({
             <span>Chariot Tuning & Performance</span>
           </h3>
           <p className="text-xs text-neutral-300 font-serif">
-            Fine-tune your chariot's mechanical attributes to dominate rival Roman stables in the Circus League.
+            Fine-tune your chariot's mechanical attributes for the Circus League.
+          </p>
+          {/* Truthful odds/prices rule: nothing in the race reads
+              `racingTuning` yet, so these levels must not be sold as live
+              performance. Same disclosure the Stable panel already makes. */}
+          <p data-tuning-inert className="text-[11px] font-serif text-amber-300/90 mt-1">
+            Honest bench note: tuning levels are recorded on your chariot, but they do
+            not yet alter race handling, damage, or stamina. Buy only if you want the
+            levels banked for when they are wired in.
           </p>
         </div>
         <div className="flex items-center gap-2 bg-neutral-950 px-3.5 py-1.5 rounded-2xl border border-yellow-500/60 font-mono font-bold text-yellow-400 text-sm shadow-inner">
@@ -94,7 +102,7 @@ export const ChariotTuningPanel: React.FC<ChariotTuningPanelProps> = ({
           const level = tuning[s.key];
           const isMax = level >= MAX_TUNING_LEVEL;
           const cost = getTuningUpgradeCost(level);
-          const canAfford = profile.gold >= cost;
+          const canAfford = profile.gold >= cost; // price only; effect disclosed above
           const Icon = s.icon;
 
           return (

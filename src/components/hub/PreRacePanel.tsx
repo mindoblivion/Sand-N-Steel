@@ -110,7 +110,7 @@ export const PreRacePanel: React.FC<PreRacePanelProps> = ({ profile, onLeave, on
 
   return (
     <div className="fixed inset-0 bg-neutral-950/80 backdrop-blur-md z-40 flex items-center justify-center p-4">
-      <div className="bg-neutral-900 border-2 border-amber-500/80 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-fadeIn text-amber-100 max-h-[92dvh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-label={`Circus race entry: ${team.name}`} className="bg-neutral-900 border-2 border-amber-500/80 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-fadeIn text-amber-100 max-h-[92dvh] overflow-y-auto">
         <div className="text-center mb-5">
           <div className="w-16 h-16 rounded-full bg-amber-900/50 border border-amber-500 flex items-center justify-center mx-auto mb-3 shadow-[0_0_20px_rgba(245,158,11,0.5)]">
             <Flag className="w-8 h-8 text-amber-300" />
