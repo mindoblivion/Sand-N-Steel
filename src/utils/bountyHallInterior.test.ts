@@ -136,3 +136,30 @@ describe('bounty hall door panel Escape', () => {
     expect(city).toContain("if (code === 'Escape' || key === 'escape') setBountyHallPanel(false);");
   });
 });
+
+import {
+  FELIX_HALL_FIRST_VISIT,
+  FELIX_HALL_REPEAT,
+  BOUNTY_HALL_LOOK_LINES,
+} from '../components/3d/BountyHallInterior';
+
+describe('bounty hall second keeper + look stations (swarm 2026-12-11)', () => {
+  test("Felix's lines match the keeper registry verbatim", () => {
+    expect(FELIX_HALL_FIRST_VISIT).toBe(
+      'Contracts, notices, honest work for dishonest hours. Three fresh deeds on my board every morning — small gold, steady fame, no questions either way.',
+    );
+    expect(FELIX_HALL_REPEAT).toBe(
+      'I put your name in two conversations today. Ten percent of whatever comes of them is mine — that was always the arrangement.',
+    );
+  });
+  test('Felix stands in the hall and his visit records', () => {
+    expect(SOURCE).toContain('<FelixNPC position={[7.8, 0, -3.5]}');
+    expect(SOURCE).toContain("onRecordKeeperVisitRef.current?.('cornelius_felix')");
+    expect(SOURCE).toContain('Talk to Felix');
+  });
+  test('red list and back room are look-only flavour, no mechanic', () => {
+    expect(BOUNTY_HALL_LOOK_LINES.redlist.length).toBeGreaterThan(20);
+    expect(BOUNTY_HALL_LOOK_LINES.backroom.length).toBeGreaterThan(20);
+    expect(SOURCE).toContain('setLookId(s.id)');
+  });
+});

@@ -830,16 +830,21 @@ describe('CH-3a §P — the damage stage', () => {
     ).toBeCloseTo(1.15, 10);
   });
 
-  test('resolveTraitMult divides what is dealt by what is taken', () => {
+  test('resolveTraitMult multiplies what is dealt by what is taken', () => {
+    // Executioner deals x1.10 and Colossus Hide takes x0.92 ("take 8% less
+    // damage from quick attacks"), so the blow lands at 1.1 * 0.92 = 1.012.
+    // Dividing by the taken channel inverted the hide into +8.7% taken.
     const attacker = modsFor(['executioner']);
     const defender: FighterModifiers = { ...EMPTY_MODIFIERS, palmae: [getPalma('colossus_hide')!] };
     const context = ctx({ isQuick: true, defenderHealth: 10, defenderHealthMax: 100 });
-    expect(resolveTraitMult(attacker, defender, context)).toBeCloseTo(1.1 / 0.92, 10);
+    expect(resolveTraitMult(attacker, defender, context)).toBeCloseTo(1.1 * 0.92, 10);
+    // A lone damage-reduction trait must reduce the blow, never raise it.
+    expect(resolveTraitMult(EMPTY_MODIFIERS, defender, context)).toBeLessThan(1);
   });
 
-  test('a degenerate denominator never produces a nonsense multiplier', () => {
-    const zero: FighterModifiers = { ...EMPTY_MODIFIERS, doctrina: { damageTakenMult: 0 } };
-    expect(resolveTraitMult(EMPTY_MODIFIERS, zero, ctx())).toBe(1);
+  test('a degenerate taken factor never produces a nonsense multiplier', () => {
+    const negative: FighterModifiers = { ...EMPTY_MODIFIERS, doctrina: { damageTakenMult: -0.5 } };
+    expect(resolveTraitMult(EMPTY_MODIFIERS, negative, ctx())).toBe(1);
   });
 });
 
@@ -1106,7 +1111,7 @@ describe('CH-3a §X — wiring', () => {
     }
   });
 
-  test('the AI branch still reads the RAW stamina costs and chooseAIStandardAction', () => {
+  test('the AI branch reads the stamina costs resolution charges and chooseAIStandardAction', () => {
     // D-4 rebased these pins, not weakened them: the chooser now receives the
     // pair's/panoply's LIVE values through the two named reads (a standard row
     // passes its own exactly as before), and the costs are read off the slot's
@@ -1120,8 +1125,13 @@ describe('CH-3a §X — wiring', () => {
     expect(duel).toContain(': boutProfile.aggression;');
     expect(duel).toContain(': boutProfile.blockChance;');
     expect(duel).toContain('const boutProfile = modeProfile;');
-    expect(duel).toContain('const oppLightCost = getStaminaCost(slotWeapon, true);');
-    expect(duel).toContain('const oppHeavyCost = getStaminaCost(slotWeapon, false);');
+    // COMBAT-AUDIT rebased these two pins (not weakened): the AI gates on
+    // the modified costs resolution charges, so a discounted heavy is
+    // announced whenever it is actually affordable.
+    expect(duel).toContain('const oppLightCost = staminaCostWithModifiers(');
+    expect(duel).toContain('const oppHeavyCost = staminaCostWithModifiers(');
+    expect(duel).toContain('getStaminaCost(slotWeapon, true),');
+    expect(duel).toContain('getStaminaCost(slotWeapon, false),');
     expect(duel).toContain(
       "brothersCfg && brothersSlotActor ? brotherWeapon(brothersCfg, brothersSlotActor) : opp.loadout.weapon;",
     );

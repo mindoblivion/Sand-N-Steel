@@ -96,8 +96,17 @@ describe('L2/L4 — App transaction boundary', () => {
     const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
     expect(app).toContain('purchaseStorefrontItem(base, shopId, item.id)');
     const handler = app.slice(app.indexOf('const handleBuyItem'), app.indexOf('const handleBuyConsumable'));
-    expect(handler).toContain('profileRef.current = result.profile');
-    expect(handler.indexOf('profileRef.current = result.profile'))
-      .toBeLessThan(handler.indexOf('saveProfile(result.profile)'));
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper storefront event
+    // composes onto `result.profile` first, and the ref/state/save trio all
+    // carry that one `keeperProfile` — the ref still updates synchronously
+    // before the save, so a same-tick second buy sees the spend.
+    expect(handler).toContain(
+      "applyKeeperEvent(result.profile, { kind: 'storefrontBuy', shopId })",
+    );
+    expect(handler).toContain('profileRef.current = keeperProfile');
+    expect(handler.indexOf('profileRef.current = keeperProfile'))
+      .toBeLessThan(handler.indexOf('saveProfile(keeperProfile)'));
+    expect(handler.match(/saveProfile\(/g) ?? []).toHaveLength(1);
+    expect(handler).not.toContain('saveProfile(result.profile)');
   });
 });

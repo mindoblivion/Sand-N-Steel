@@ -89,3 +89,34 @@ describe('colosseum interior render contract', () => {
     expect(SOURCE).toContain('<Canvas');
   });
 });
+
+import {
+  isNearNiger,
+  NIGER_STATION,
+  NIGER_ARENA_FIRST_VISIT,
+  NIGER_ARENA_REPEAT,
+} from '../components/3d/ColosseumInterior';
+
+describe('colosseum keeper (swarm 2026-12-11)', () => {
+  test('Niger stands inside the ellipse, clear of the exit mouth and spawn', () => {
+    const v = (NIGER_STATION.x / COLOSSEUM_ARENA_RX) ** 2 + (NIGER_STATION.z / COLOSSEUM_ARENA_RZ) ** 2;
+    expect(v).toBeLessThan(1);
+    expect(isColosseumExit(NIGER_STATION.x, NIGER_STATION.z)).toBe(false);
+    expect(isNearNiger(NIGER_STATION.x, NIGER_STATION.z)).toBe(true);
+    expect(isNearNiger(COLOSSEUM_SPAWN_X, COLOSSEUM_SPAWN_Z)).toBe(false);
+    expect(isNearNiger(0, 0)).toBe(false);
+  });
+  test("Niger's lines match the keeper registry verbatim", () => {
+    expect(NIGER_ARENA_FIRST_VISIT).toBe(
+      'Every laurel in this city passes through my hands. Fight well, and I will make sure the crowd knows your name before you do.',
+    );
+    expect(NIGER_ARENA_REPEAT).toBe(
+      'The crowd asked for you by name today. By name, gladiator. Do not waste it.',
+    );
+  });
+  test('the figure, dialogue, Escape exit and visit recording are wired', () => {
+    expect(SOURCE).toContain('<NigerNPC />');
+    expect(SOURCE).toContain("onRecordKeeperVisitRef.current?.('quintus_caecilius_niger')");
+    expect(SOURCE).toContain('onEscape: () => {');
+  });
+});

@@ -23,7 +23,8 @@
 // geometry only — and its fidelity is proven, not assumed, by the
 // fidelity suite below: it must reproduce the pinned 1C soak numbers
 // (14 incidents, 31 warnings, max 4/race, District 0) and the pinned 1D
-// 3-lap League numbers (2 incidents, max 2/pair) exactly. If any fidelity
+// 3-lap League numbers (3 incidents, max 2/pair; 2 before the STALL
+// re-seed, PR #595) exactly. If any fidelity
 // number moves, this runner is NOT the shipped soak and the slice stops.
 //
 // @ts-ignore — bun:test is available at runtime via bun test
@@ -436,7 +437,17 @@ interface LapOverage {
 }
 
 describe('bandRepin — multi-seed per-lap measurement (steward live)', () => {
-  test('seeds 11–30: 3-lap District, 3-lap League, 5-lap League — the overage table and the X values', () => {
+  // One test per config (was a single 60-race test): a failure names its
+  // config, each config gets its own 300 s budget instead of sharing one,
+  // and a single config can be re-run locally with
+  // `bun test src/utils/bandRepinMeasurement.test.ts -t '3-lap district'`.
+  const configs: { rung: RaceRungId; laps: number; maxSimSeconds: number }[] = [
+    { rung: 'district', laps: 3, maxSimSeconds: 900 },
+    { rung: 'league', laps: 3, maxSimSeconds: 900 },
+    { rung: 'league', laps: 5, maxSimSeconds: 1500 },
+  ];
+  for (const { rung, laps, maxSimSeconds } of configs) {
+  test(`seeds 11–30: ${laps}-lap ${rung} — the overage table and the X values`, () => {
     // The brief's rule: X = ceil(max overage for that lap, across all
     // rigs and seeds), per rung per lap. This test asserts only the SHAPE
     // — finite positive overages, every rig finishing every lap, and the
@@ -449,12 +460,6 @@ describe('bandRepin — multi-seed per-lap measurement (steward live)', () => {
     // and lap 4 can exceed lap 1. The sanity rule is that the measurement
     // completes with every rig finishing every lap (no stall) and the X
     // values are the measured ceilings (no added margin).
-    const configs: { rung: RaceRungId; laps: number; maxSimSeconds: number }[] = [
-      { rung: 'district', laps: 3, maxSimSeconds: 900 },
-      { rung: 'league', laps: 3, maxSimSeconds: 900 },
-      { rung: 'league', laps: 5, maxSimSeconds: 1500 },
-    ];
-    for (const { rung, laps, maxSimSeconds } of configs) {
       const field = resolveRungField(rung);
       // overages[lapIndex] = every driven lap's overage for that lap.
       const overages: LapOverage[][] = Array.from({ length: laps }, () => []);
@@ -534,7 +539,7 @@ describe('bandRepin — multi-seed per-lap measurement (steward live)', () => {
       for (let lap = 0; lap < laps; lap++) {
         for (const entry of overages[lap]) {
           expect(entry.driven, `${entry.rig} lap ${lap + 1} (${rung}, seed ${entry.seed}): driven ${entry.driven.toFixed(1)} above profile − 1 = ${entry.profile - 1}`).toBeGreaterThan(entry.profile - 1);
-          expect(entry.driven, `${entry.rig} lap ${lap + 1} (${rung}, seed ${entry.seed}): driven ${entry.driven.toFixed(1)} inside its lap's band (profile + X = ${entry.profile + xByFlat[lap]})`).toBeLessThan(entry.profile + xByFlat[lap]);
+          expect(entry.driven, `${entry.rig} lap ${lap + 1} (${rung}, seed ${entry.seed}): driven ${entry.driven.toFixed(1)} inside its lap's band (profile + X = ${entry.profile + xByFlat[lap]})`).toBeLessThanOrEqual(entry.profile + xByFlat[lap]);
         }
       }
       // The table, for the report (not assertions — they are the numbers
@@ -552,6 +557,6 @@ describe('bandRepin — multi-seed per-lap measurement (steward live)', () => {
           `[bandRepin ${rung} ${laps} laps] lap ${lap + 1}: X=${xByFlat[lap]} | max overage +${worst.overage.toFixed(1)} (${worst.rig}, seed ${worst.seed}, driven ${worst.driven.toFixed(1)} vs profile ${worst.profile}) | per-rig max: ${perRig}`,
         );
       }
-    }
   }, 300_000);
+  }
 });

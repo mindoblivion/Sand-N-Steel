@@ -24,6 +24,7 @@ import {
   GAMBLE_TABLE,
   PRESS_TABLE,
   WOUNDED_HP_RATIO,
+  affordableAIAction,
   applyAISituationalRead,
   type AISituationalInput,
 } from './aiSituational';
@@ -251,13 +252,46 @@ describe('§X — the hook is wired where the brief puts it', () => {
     expect(duel).toContain('behaviorAction,');
     expect(duel).toContain('inRange: dist <= effectiveRange');
     expect(duel).toContain('playerStamina: player.stamina');
-    expect(duel).toContain(
-      'playerQuickCost: getStaminaCost(player.loadout.weapon, true)',
-    );
+    // The player's quick cost as resolution actually charges it (weight
+    // included), not the weapon's raw row value.
+    expect(duel).toContain('playerQuickCost: staminaCostWithModifiers(');
     expect(duel).toContain('oppHealth: opp.health');
     expect(duel).toContain('oppHealthMax: opp.stats.healthMax');
     expect(duel).toContain('stamina: opp.stamina');
     expect(duel).toContain('lightCost: oppLightCost');
     expect(duel).toContain('heavyCost: oppHeavyCost');
+  });
+});
+
+// ── §7 the ladder's final affordability guard (COMBAT-AUDIT Dec 11) ─────────
+describe('AI-1 §7 — affordableAIAction: no free heavies', () => {
+  test('an affordable power and quick pass through untouched', () => {
+    expect(affordableAIAction('power_attack', 22, 10, 22)).toBe('power_attack');
+    expect(affordableAIAction('quick_attack', 10, 10, 22)).toBe('quick_attack');
+  });
+
+  test('a power below the heavy cost falls back to the affordable quick', () => {
+    expect(affordableAIAction('power_attack', 21, 10, 22)).toBe('quick_attack');
+    expect(affordableAIAction('power_attack', 10, 10, 22)).toBe('quick_attack');
+  });
+
+  test('below the light cost the fighter braces instead of swinging for free', () => {
+    expect(affordableAIAction('power_attack', 0, 10, 22)).toBe('shield_block');
+    expect(affordableAIAction('quick_attack', 9, 10, 22)).toBe('shield_block');
+  });
+
+  test('non-attack choices are never rewritten', () => {
+    for (const action of ['shield_block', 'dodge', 'taunt', 'rest', 'advance', 'telegraph', 'cast_net'] as const) {
+      expect(affordableAIAction(action, 0, 10, 22)).toBe(action);
+    }
+  });
+
+  test('the guard is wired once, as the last word before dispatch', () => {
+    const duel = code('src/components/duel/DuelScene.tsx');
+    expect(duel.split('affordableAIAction(').length - 1).toBe(1);
+    expect(duel.indexOf('affordableAIAction(')).toBeGreaterThan(
+      duel.indexOf('shouldAnnounceRegularPower({'),
+    );
+    expect(duel).toContain("executeCombatTurn('opponent', chosenAction);");
   });
 });

@@ -351,8 +351,10 @@ describe('§X — the wiring', () => {
     const duel = code('src/components/duel/DuelScene.tsx');
     expect(duel).toContain('shouldStaggerHit({');
     expect((duel.match(/staggeredTurns: STAGGER_TURNS_ON_LAND/g) ?? []).length).toBe(2);
-    // The stagger announces itself: the tag and one log line.
-    expect(duel).toContain("spawnDamageText('STAGGERED!'");
+    // The stagger announces itself: the tag and one log line. COMBAT-POLISH:
+    // the tag names the cornered case ('STAGGERED — PINNED!') when the
+    // knockback clamps ate the displacement.
+    expect(duel).toContain("pinned ? 'STAGGERED — PINNED!' : 'STAGGERED!'");
     expect(duel).toContain('is STAGGERED');
   });
 

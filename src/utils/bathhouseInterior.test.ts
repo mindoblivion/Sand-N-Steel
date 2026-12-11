@@ -45,6 +45,7 @@ import {
   STRATON_BATH_REPEAT,
   STRATON_BATH_TOPICS,
   BATHHOUSE_POOL_LINES,
+  BATHHOUSE_CAM_YAW,
 } from '../components/3d/BathhouseInterior';
 import { getKeeper } from '../data/keepers';
 import { HUB_LOCATIONS } from './cityCollisions';
@@ -99,6 +100,40 @@ describe('§A — the thermae floor', () => {
     expect(nearestBathhouseStation(3, -0.3)?.id).toBe('caldarium');
     expect(nearestBathhouseStation(9, -0.5)?.id).toBe('frigidarium');
     expect(nearestBathhouseStation(0, 4.5)).toBeNull();
+  });
+
+  test('the chase camera faces into the thermae, city-style, rooms eastward', () => {
+    // City initial yaw is PI (camera south, looking north): up walks in from
+    // the door, right is east through the rooms in order. Yaw 0 faced the
+    // exit wall, W exited, and the rooms lay to the left (A).
+    expect(BATHHOUSE_CAM_YAW).toBe(Math.PI);
+    expect(BATH_SOURCE).toContain('const camYaw = useRef(BATHHOUSE_CAM_YAW);');
+    // Initial camera already sits at the rig's desired spot: no opening swoop.
+    expect(BATH_SOURCE).toContain('BATHHOUSE_SPAWN_Z + 8');
+  });
+
+  test('partitions, pools, benches, and Straton push the player out; doorways stay open', () => {
+    // Partition wall at x -6, z 3: pushed back west.
+    expect(clampToBathhouseFloor(-6.2, 3)[0]).toBeCloseTo(-6.6, 5);
+    // Doorway at x -6, z 0 is open floor.
+    expect(clampToBathhouseFloor(-6, 0)).toEqual([-6, 0]);
+    expect(clampToBathhouseFloor(0, 0)).toEqual([0, 0]);
+    expect(clampToBathhouseFloor(6, 0)).toEqual([6, 0]);
+    // Caldarium pool centre pushes out to its south rim.
+    const [, poolZ] = clampToBathhouseFloor(3, -1.2);
+    expect(poolZ).toBeCloseTo(-0.5, 5);
+    // Straton's spot pushes out; spawn and stations stay reachable.
+    const [sx, sz] = clampToBathhouseFloor(-9, 2.2);
+    expect(Math.hypot(sx - -9, sz - 2.2)).toBeCloseTo(0.8, 5);
+    expect(clampToBathhouseFloor(BATHHOUSE_SPAWN_X, BATHHOUSE_SPAWN_Z)).toEqual([-9, 4.2]);
+    for (const s of BATHHOUSE_STATIONS) {
+      const [cx, cz] = clampToBathhouseFloor(s.x, s.z);
+      expect(Math.hypot(cx - s.x, cz - s.z)).toBeLessThan(s.radius);
+    }
+  });
+
+  test('Escape exits when no dialogue or pool card is open', () => {
+    expect(BATH_SOURCE).toContain('else setTimeout(() => onExitRef.current(), 0);');
   });
 
   test('each room has its own water and steam', () => {
