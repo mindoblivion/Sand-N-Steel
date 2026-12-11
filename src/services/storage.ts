@@ -353,6 +353,12 @@ export function loadSavedProfile(): PlayerProfile | null {
 }
 
 export function saveProfile(profile: PlayerProfile): boolean {
+  // Save-safety: a profile the loader would quarantine must never replace the
+  // stored bytes — a bug upstream then costs one write, not the gladiator.
+  if (!isValidStoredProfile(profile)) {
+    console.error('Refused to save a profile missing fields the game needs:', profile);
+    return false;
+  }
   try {
     const serialized = JSON.stringify(profile);
     if (typeof serialized !== 'string') return false;

@@ -341,7 +341,15 @@ export function loadSettings(): Settings {
 export function saveSettings(settings: Settings): Settings {
   const resolved = resolveSettings(settings);
   try {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(resolved));
+    // Forward compatibility: fields this build does not know (written by a
+    // newer build) survive a write instead of being silently dropped. Known
+    // fields always come from `resolved`, so a cleared `screenMotion` (absent
+    // in `resolved`) is never resurrected from the stored record.
+    const known = new Set([...Object.keys(DEFAULT_SETTINGS), 'screenMotion']);
+    const preserved = Object.fromEntries(
+      Object.entries(readStoredRecord() ?? {}).filter(([key]) => !known.has(key)),
+    );
+    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ ...preserved, ...resolved }));
     setLeftyMode(resolved.lefty);
   } catch (e) {
     console.error('Failed to save settings:', e);
