@@ -44,18 +44,25 @@ jobs:
   gate:
     name: Environment gate — typecheck, suites and production build
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.4
 
       - name: Install from the committed lockfile
         run: bun install --frozen-lockfile
 
       - name: Typecheck
         run: bun run lint
+
+      # Biome ratchet (docs/biome-lint.md): only the promoted-to-error rules
+      # gate here; the remaining ~2,000 style warnings stay warn-only and
+      # must never be gated with --error-on-warnings.
+      - name: Biome promoted rules
+        run: npx --yes @biomejs/biome@2.6.10 lint src --only=correctness/useHookAtTopLevel --only=correctness/useExhaustiveDependencies --only=a11y/useAriaPropsSupportedByRole
 
       - name: Unit and surface suite
         run: bun test

@@ -21,7 +21,7 @@ jobs:
   cleanup:
     name: Audit and optionally retire merged branches
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out the exact dispatch baseline
