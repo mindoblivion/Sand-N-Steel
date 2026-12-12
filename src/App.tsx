@@ -8,7 +8,6 @@ import { TitleScreen } from './components/hub/TitleScreen';
 
 const CityHubScene = React.lazy(() => import('./components/3d/city/CityHubScene').then((m) => ({ default: m.CityHubScene })));
 const TavernInterior = React.lazy(() => import('./components/3d/TavernInterior').then((m) => ({ default: m.TavernInterior })));
-const ColosseumInterior = React.lazy(() => import('./components/3d/ColosseumInterior').then((m) => ({ default: m.ColosseumInterior })));
 const ForgeInterior = React.lazy(() => import('./components/3d/ForgeInterior').then((m) => ({ default: m.ForgeInterior })));
 const BountyHallInterior = React.lazy(() => import('./components/3d/BountyHallInterior').then((m) => ({ default: m.BountyHallInterior })));
 const BathhouseInterior = React.lazy(() => import('./components/3d/BathhouseInterior').then((m) => ({ default: m.BathhouseInterior })));
@@ -270,8 +269,6 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
   // Keep the supplied artwork over the title-to-creator transition until the preview GLB is ready.
   const [characterCreationTransitioning, setCharacterCreationTransitioning] = useState(false);
   const [tavernOpen, setTavernOpen] = useState(false);
-  /* COLOSSEUM-INTERIOR — the enterable arena overlay (TavernInterior pattern). */
-  const [colosseumOpen, setColosseumOpen] = useState(false);
   /* FORGE-INTERIOR — the smithing forge overlay (ColosseumInterior pattern). */
   const [forgeOpen, setForgeOpen] = useState(false);
   const [bountyHallOpen, setBountyHallOpen] = useState(false);
@@ -2650,7 +2647,6 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
             onOpenDriveSync={() => setShowDriveSync(true)}
             onToggleMute={handleToggleMute}
             isMuted={isMuted}              
-                      onEnterColosseum={() => setColosseumOpen(true)}
             onEnterForge={() => setForgeOpen(true)}
               onEnterBountyHall={(openServices) => { setBountyHallServices(() => openServices); setBountyHallOpen(true); }}                  
               onEnterBathhouse={(startWithRumors) => { setBathhouseRumors(startWithRumors); setBathhouseOpen(true); }}
@@ -2679,7 +2675,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
             onReturnToLibrarian={handleReturnToLibrarian}
             onReadLegendFragment={handleReadLegendFragment}
             lightProfile={oathBeatMode ? 'oathDawn' : undefined}
-            movementLocked={!!oathBeatMode || tavernOpen || colosseumOpen || forgeOpen || bountyHallOpen || bathhouseOpen || academyOpen}
+            movementLocked={!!oathBeatMode || tavernOpen || forgeOpen || bountyHallOpen || bathhouseOpen || academyOpen}
             heraldAim={heraldPointerVisible(herald) ? herald.aim : null}
             /* FIRST SIXTY SECONDS — the ONE pointer's target (the marker's id IS
                this id) and §6's session silence. */
@@ -2751,14 +2747,6 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
           </React.Suspense>
         )}
 
-      {/* COLOSSEUM-INTERIOR — the empty arena: full-screen overlay while the city stays
-      mounted underneath (so exiting returns the player to the exact spot they left,
-      at the Colosseum door). */}
-      {currentScreen === 'city_3d' && colosseumOpen && (
-        <React.Suspense fallback={<WaitSurface destination="city_hub" />}>
-                        <ColosseumInterior onExit={() => setColosseumOpen(false)} onRecordKeeperVisit={handleRecordKeeperVisit} />
-        </React.Suspense>
-      )}
       {/* FORGE-INTERIOR — the smithing forge: full-screen overlay while the city stays
           mounted underneath (so exiting returns the player to the exact spot they left,
           at the forge door). */}
