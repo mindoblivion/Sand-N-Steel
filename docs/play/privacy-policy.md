@@ -1,19 +1,14 @@
 # Privacy Policy — Sand & Steel
 
-> **Hosting note (not part of the public page):** host this text on a public
-> HTTPS page (e.g. GitHub Pages, free) and put that URL in Play Console. It
-> mirrors the in-app policy (`src/data/privacyPolicy.ts`, served at
-> `/privacy`); if the code changes what is collected, update both.
->
-> **UNCONFIRMED VALUES — developer name, contact email and date below are
-> aligned to the values already filled in the in-app policy
-> (`src/data/privacyPolicy.ts`) so the two texts match. Walter has NOT yet
-> confirmed these values for publication; confirm with him before hosting
-> or entering the URL in Play Console. Do not treat alignment as approval.**
+> **Hosted:** https://mindoblivion.github.io/game-privacy/sand-and-steel/
+> (live, updated December 11, 2026). This text mirrors the in-app policy
+> (`src/data/privacyPolicy.ts`, served at `/privacy`); if the code changes
+> what is collected, update both. Developer/contact values below are the
+> confirmed published values (Phatass / phatass731@gmail.com).
 
 **Developer:** Phatass
 **Contact:** phatass731@gmail.com
-**Last updated:** December 8, 2026
+**Last updated:** December 11, 2026
 
 Sand & Steel is a single-player gladiator game. This page says, in plain
 words, what the game collects, what it never collects, where your saves live

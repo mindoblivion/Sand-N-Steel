@@ -23,16 +23,16 @@ targetSdk 36, versionCode 1, versionName 1.0.
   re-confirm against the Firebase Play SDK Index at submission time.
 - **Encrypted in transit:** Yes (Firebase/HTTPS).
 - **Deletion:** Yes — in-app Settings → Game → Delete account
-  (src/components/hub/DeleteAccountModal.tsx) plus public `/delete-account`
-  page (src/components/legal/LegalPages.tsx). Both need public HTTPS hosting
-  for the Console deletion URL. Caveat: in-app sign-in inside the Capacitor
+  (src/components/hub/DeleteAccountModal.tsx) plus the live public deletion
+  page https://mindoblivion.github.io/game-privacy/sand-and-steel/delete-account/
+  (use this nested URL in Play Console; the root /game-privacy/delete-account/
+  is 404). Caveat: in-app sign-in inside the Capacitor
   WebView is documented as not expected to work — guest/offline play is
   unaffected; native-auth vs guest-only-in-app is an open Walter decision.
-- **Privacy policy URL:** text ready (`docs/play/privacy-policy.md`, mirrors
-  `src/data/privacyPolicy.ts` / `/privacy`) — developer name, contact email
-  and date are aligned to the in-app values but UNCONFIRMED by Walter (see
-  note in `docs/play/privacy-policy.md`); still needs his confirmation +
-  public HTTPS hosting + URL entered in Console.
+- **Privacy policy URL:** https://mindoblivion.github.io/game-privacy/sand-and-steel/
+  (live, updated December 11, 2026; mirrors `docs/play/privacy-policy.md` and
+  `src/data/privacyPolicy.ts` / `/privacy`). Developer Phatass, contact
+  phatass731@gmail.com — paste the URL into Play Console.
 
 ## Declarations
 

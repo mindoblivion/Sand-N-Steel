@@ -8,7 +8,7 @@ Walter's name; nothing here is submitted until he approves it verbatim.
 - **Short description (75/80 chars):** Forge a gladiator, duel named rivals, race chariots in a living Roman city.
 - **Category:** Game / Role Playing
 - **Tags:** gladiator, arena, RPG, chariot racing
-- **Contact / developer name:** [WALTER: confirm — must match privacy policy]
+- **Contact / developer name:** Phatass / phatass731@gmail.com (matches the live privacy policy)
 
 ## Full description (draft, ≤4,000 chars)
 
