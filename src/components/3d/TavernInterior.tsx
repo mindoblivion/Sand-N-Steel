@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useStaticCanvasQuality } from '../../hooks/useAdaptiveDpr';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
 import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
+import { ContactShadow, GlowHalo, InteriorVignette } from './interiorAtmosphere';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free tavern math (mirrors ForgeInterior — unit-testable).        */
@@ -511,6 +513,7 @@ function WallTorch({ position }: { position: [number, number, number] }) {
         <meshStandardMaterial color="#ff9d38" emissive="#ff5a12" emissiveIntensity={2.2} roughness={0.5} />
       </mesh>
       <pointLight color="#ff9b42" intensity={2.1} distance={6} decay={2} />
+      <GlowHalo position={[0, 0.14, 0]} scale={1.5} opacity={0.3} flicker={1} />
     </group>
   );
 }
@@ -535,6 +538,8 @@ function CentralBrazier({ position }: { position: [number, number, number] }) {
         <meshStandardMaterial color="#ffd078" emissive="#ff741c" emissiveIntensity={1.8} roughness={0.48} />
       </mesh>
       <pointLight position={[0, 0.85, 0]} color="#ff9a45" intensity={1.15} distance={5.5} decay={2} />
+      <GlowHalo position={[0, 0.62, 0]} scale={2.1} color="#ff8a30" opacity={0.34} flicker={1} />
+      <ContactShadow position={[0, 0.015, 0]} scale={[2.6, 2.6]} opacity={0.42} />
     </group>
   );
 }
@@ -548,21 +553,33 @@ function TavernRoom() {
   return (
     <>
       <color attach="background" args={['#1b100b']} />
-      <fog attach="fog" args={['#1b100b', 11, 24]} />
-      <ambientLight intensity={0.75} color="#ffdfb2" />
-      <hemisphereLight args={['#ffd5a0', '#382015', 1.15]} />
-      <directionalLight position={[-3, 7, 4]} intensity={1.25} color="#ffcf91" />
-      <pointLight position={[0, 4.6, -2.5]} intensity={1.8} distance={10} color="#ffb35c" />
-      <pointLight position={[0, 4, 3.5]} intensity={1.2} distance={8} color="#ffd18a" />
+      <fog attach="fog" args={['#1b100b', 9, 22]} />
+      <ambientLight intensity={0.38} color="#ffdfb2" />
+      <hemisphereLight args={['#ffd5a0', '#382015', 0.55]} />
+      <directionalLight
+        position={[-3, 7, 4]}
+        intensity={1.35}
+        color="#ffcf91"
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-9}
+        shadow-camera-right={9}
+        shadow-camera-top={9}
+        shadow-camera-bottom={-9}
+        shadow-camera-near={1}
+        shadow-camera-far={24}
+        shadow-bias={-0.0004}
+      />
+      <pointLight position={[0, 4.6, -2.5]} intensity={2.2} distance={11} decay={1.8} color="#ffb35c" />
 
       {/* Packed-earth floor and stone lower courses */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow>
         <planeGeometry args={[15, 18]} />
-        <meshStandardMaterial map={planksMap} normalMap={planksNormal} color={planksMap ? "#ffffff" : "#57402d"} roughness={0.85} />
+        <meshStandardMaterial map={planksMap} normalMap={planksNormal} normalScale={[0.55, 0.55]} color={planksMap ? "#e8dcc8" : "#57402d"} roughness={0.78} />
       </mesh>
       <mesh position={[0, 3, -8]} receiveShadow>
         <boxGeometry args={[15, 6, 0.35]} />
-        <meshStandardMaterial map={brickMap} normalMap={brickNormal} color={brickMap ? "#ffffff" : "#76543b"} roughness={0.95} />
+        <meshStandardMaterial map={brickMap} normalMap={brickNormal} normalScale={[0.7, 0.7]} color={brickMap ? "#d9c6ae" : "#76543b"} roughness={0.92} />
       </mesh>
       <mesh position={[-7.3, 3, 0]} receiveShadow>
         <boxGeometry args={[0.35, 6, 16]} />
@@ -631,6 +648,10 @@ function TavernRoom() {
       {/* A small communal hearth anchors the open side of the room without blocking the entrance. */}
       <CentralBrazier position={[4.65, 0, -0.1]} />
       {/* Central communal tables, benches, food, and busy patrons */}
+      <ContactShadow position={[-3.3, 0.012, -2.1]} scale={[3.4, 3.0]} />
+      <ContactShadow position={[1.4, 0.012, -2.4]} scale={[3.4, 3.0]} />
+      <ContactShadow position={[-0.8, 0.012, 1.5]} scale={[3.4, 3.0]} />
+      <ContactShadow position={[0, 0.012, -6.6]} scale={[7.2, 2.2]} opacity={0.45} />
       <TavernTable position={[-3.3, 0, -2.1]} rotationY={0.12} />
       <Bench position={[-3.3, 0, -3.42]} />
       <Bench position={[-3.3, 0, -0.78]} rotationY={Math.PI} />
@@ -686,9 +707,8 @@ function TavernRoom() {
         <boxGeometry args={[1.12, 0.08, 0.025]} />
         <meshStandardMaterial color="#d4a66a" emissive="#6a3918" emissiveIntensity={0.25} />
       </mesh>
-      {/* Warm floor-level bounce keeps faces, tables, and equipment readable on phones. */}
-      <pointLight position={[-3.2, 1.1, -1.8]} intensity={0.65} distance={5} color="#ffbd72" />
-      <pointLight position={[3.0, 1.15, 1.2]} intensity={0.55} distance={5} color="#ffc982" />
+      {/* Floor bounce is faked with GlowHalo/ContactShadow (interiorAtmosphere)
+          instead of 2 extra point lights — cheaper on mobile GPUs. */}
     </>
   );
 }
@@ -803,6 +823,7 @@ function TavernPlayerRig({ onExitRef, keysRef, stickRef, onPosition }: TavernPla
 /* ------------------------------------------------------------------ */
 
 export function TavernInterior({ onExit, onOpenServices, onRecordKeeperVisit }: { onExit: () => void; onOpenServices: () => void; onRecordKeeperVisit?: (keeperId: string) => void }) {
+  const canvasQuality = useStaticCanvasQuality(); // MO-360: preset DPR cap + shadow tier
   const onExitRef = useRef(onExit);
   const onOpenServicesRef = useRef(onOpenServices);
   useEffect(() => {
@@ -853,8 +874,8 @@ export function TavernInterior({ onExit, onOpenServices, onRecordKeeperVisit }: 
   return (
     <div className="fixed inset-0 z-[95] bg-[#1b100b] text-amber-100 overflow-hidden select-none" role="dialog" aria-modal="true" aria-label="Roman tavern interior">
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows={canvasQuality.shadowCasting}
+        dpr={canvasQuality.dpr}
         camera={{ position: [TAVERN_SPAWN_X, 4.2, 7.4], fov: 55, near: 0.1, far: 45 }}
         gl={{ antialias: false, powerPreference: 'low-power' }}
         onCreated={({ gl }) => {
@@ -873,6 +894,7 @@ export function TavernInterior({ onExit, onOpenServices, onRecordKeeperVisit }: 
           }}
         />
       </Canvas>
+      <InteriorVignette />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-3">
         <div className="rounded-xl border border-amber-200/25 bg-stone-950/75 px-5 py-2 text-center shadow-xl backdrop-blur-sm">
           <div className="text-xs uppercase tracking-[0.28em] text-amber-300">Taberna · District of the Arena</div>

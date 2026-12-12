@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useStaticCanvasQuality } from '../../hooks/useAdaptiveDpr';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
 import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
+import { ContactShadow, GlowHalo, InteriorVignette } from './interiorAtmosphere';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free forge math (mirrors ColosseumInterior — unit-testable).     */
@@ -127,12 +129,14 @@ function ForgeShell() {
   // CC0-SURFACES-2: brick walls (flat STONE_DARK fallback).
   const brickMap = useRomanTexture(ROMAN_SURFACE_PATHS.brickDiffuse, [6, 2], true);
   const brickNormal = useRomanTexture(ROMAN_SURFACE_PATHS.brickNormal, [6, 2], false);
+  const pavingMap = useRomanTexture(ROMAN_SURFACE_PATHS.pavingDiffuse, [5, 4], true);
+  const pavingNormal = useRomanTexture(ROMAN_SURFACE_PATHS.pavingNormal, [5, 4], false);
   return (
     <group>
-      {/* Floor: dark soot-stained stone */}
+      {/* Floor: CC0 paving under a soot tint (flat fallback) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[18, 14]} />
-        <meshStandardMaterial color="#241d18" roughness={0.95} />
+        <meshStandardMaterial map={pavingMap} normalMap={pavingNormal} normalScale={[0.6, 0.6]} color={pavingMap ? '#6b5a4a' : '#241d18'} roughness={0.88} />
       </mesh>
       {/* Soot stains on the floor */}
       {[
@@ -218,6 +222,7 @@ function FurnaceGlow() {
         distance={26}
         decay={1.6}
       />
+      <GlowHalo position={[0, 0.85, 1.35]} scale={3.4} color="#ff7a1a" opacity={0.36} flicker={1} />
       {/* Coal bed inside the firebox */}
       <mesh ref={coals} position={[0, 0.35, 0.95]}>
         <boxGeometry args={[1.6, 0.4, 0.6]} />
@@ -664,6 +669,7 @@ interface ForgeInteriorProps {
 }
 
 export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeperVisit }: ForgeInteriorProps) {
+  const canvasQuality = useStaticCanvasQuality(); // MO-360: preset DPR cap + shadow tier
   const onExitRef = useRef(onExit);
   const onOpenShopRef = useRef(onOpenShop);
   const onOpenTemperRef = useRef(onOpenTemper);
@@ -750,8 +756,8 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
       aria-label="The Smithing Forge"
     >
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows={canvasQuality.shadowCasting}
+        dpr={canvasQuality.dpr}
         camera={{ position: [FORGE_SPAWN_X, 6.4, FORGE_SPAWN_Z + 8], fov: 55, near: 0.1, far: 120 }}
         gl={{ antialias: false, powerPreference: 'low-power' }}
         onCreated={({ gl }) => {
@@ -761,12 +767,14 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
         }}
       >
         <color attach="background" args={['#0b0705']} />
-        <fog attach="fog" args={['#0b0705', 45, 110]} />
-        <ambientLight intensity={0.32} color="#6b5a44" />
+        {/* Smoke haze inside the room (was fog starting 45 units away) */}
+        <fog attach="fog" args={['#140c06', 9, 26]} />
+        <ambientLight intensity={0.24} color="#7a6248" />
+        <hemisphereLight args={['#ffcf9e', '#1c120a', 0.35]} />
         <directionalLight
           position={[6, 10, 4]}
-          intensity={0.35}
-          color="#cfd8ff"
+          intensity={0.5}
+          color="#ffd9ae"
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-camera-left={-12}
@@ -780,6 +788,11 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
         {/* Warm lantern over the workbench */}
         <pointLight position={[4.4, 2.4, -1.6]} color="#ffb46b" intensity={0.8} distance={11} decay={1.7} />
         <ForgeShell />
+        <ContactShadow position={[0, 0.012, -4.0]} scale={[6.4, 4.2]} opacity={0.5} />
+        <ContactShadow position={[-3.4, 0.012, -2.9]} scale={[2.2, 2.2]} />
+        <ContactShadow position={[3.4, 0.012, -2.9]} scale={[2.2, 2.2]} />
+        <ContactShadow position={[4.4, 0.012, -1.6]} scale={[3.6, 2.4]} />
+        <ContactShadow position={[3.4, 0.012, 2.8]} scale={[2.0, 2.0]} />
         <Furnace />
         <Anvil position={[-3.4, 0, -2.9]} rotationY={0.5} />
         <Anvil position={[3.4, 0, -2.9]} rotationY={-0.5} />
@@ -797,6 +810,7 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
           }}
         />
       </Canvas>
+      <InteriorVignette tint="rgba(20,8,2,0.58)" />
 
       {/* HUD */}
       <div className="pointer-events-none absolute inset-0 z-10">

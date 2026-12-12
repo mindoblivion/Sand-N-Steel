@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useStaticCanvasQuality } from '../../hooks/useAdaptiveDpr';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { getKeeper } from '../../data/keepers';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
 import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
+import { ContactShadow, GlowHalo, InteriorVignette } from './interiorAtmosphere';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free bathhouse math (mirrors ForgeInterior / BountyHallInterior — */
@@ -199,12 +201,15 @@ const BRASS = '#a16207';
 
 /** Marble floor, walls, and ceiling beams for the four-room thermae. */
 function BathhouseShell() {
+  // CANVAS-UPGRADE: existing CC0 marble set on floor+walls (flat fallback).
+  const marbleMap = useRomanTexture(ROMAN_SURFACE_PATHS.marbleDiffuse, [6, 2.5], true);
+  const marbleNormal = useRomanTexture(ROMAN_SURFACE_PATHS.marbleNormal, [6, 2.5], false);
   return (
     <group>
-      {/* Floor: pale marble flags */}
+      {/* Floor: pale marble flags, wet sheen near the pools */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[24, 10]} />
-        <meshStandardMaterial color={MARBLE_FLOOR} roughness={0.55} />
+        <meshStandardMaterial map={marbleMap} normalMap={marbleNormal} normalScale={[0.4, 0.4]} color={marbleMap ? '#e9e2d2' : MARBLE_FLOOR} roughness={0.32} />
       </mesh>
       {/* Flag seams */}
       {[-9, -6, -3, 0, 3, 6, 9].map((x) => (
@@ -313,6 +318,7 @@ function Pool({
   const darkMarbleNormal = useRomanTexture(ROMAN_SURFACE_PATHS.darkMarbleNormal, [2, 1], false);
   return (
     <group position={position}>
+      <ContactShadow position={[0, 0.012, 0]} scale={[w + 1.6, d + 1.6]} opacity={0.34} />
       {/* Basin floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
         <planeGeometry args={[w, d]} />
@@ -321,7 +327,7 @@ function Pool({
       {/* Rim: four low walls */}
       <mesh position={[0, 0.25, -d / 2]}>
         <boxGeometry args={[w + 0.3, 0.5, 0.3]} />
-        <meshStandardMaterial map={darkMarbleMap} normalMap={darkMarbleNormal} color={darkMarbleMap ? "#ffffff" : MARBLE_DARK} roughness={0.45} />
+        <meshStandardMaterial map={darkMarbleMap} normalMap={darkMarbleNormal} normalScale={[0.5, 0.5]} color={darkMarbleMap ? "#cfc4b2" : MARBLE_DARK} roughness={0.3} />
       </mesh>
       <mesh position={[0, 0.25, d / 2]}>
         <boxGeometry args={[w + 0.3, 0.5, 0.3]} />
@@ -360,7 +366,7 @@ function WaterSurface({
   return (
     <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} position={position}>
       <planeGeometry args={size} />
-      <meshStandardMaterial ref={mat} color={color} transparent opacity={0.8} roughness={0.15} metalness={0.1} />
+      <meshStandardMaterial ref={mat} color={color} emissive={color} emissiveIntensity={0.16} transparent opacity={0.82} roughness={0.08} metalness={0} />
     </mesh>
   );
 }
@@ -395,9 +401,11 @@ function SteamWisps({
     g.children.forEach((child, i) => {
       const p = phases[i % phases.length];
       const cycle = (t * p.speed + p.phase) % 1;
-      child.position.set(p.x, 0.3 + cycle * height, p.z);
-      const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
-      mat.opacity = 0.26 * Math.sin(cycle * Math.PI);
+      child.position.set(p.x + Math.sin(cycle * 5 + p.phase * 9) * 0.18, 0.3 + cycle * height, p.z);
+      const grow = 0.7 + cycle * 1.5;
+      child.scale.set(grow, grow * 0.75, grow);
+      const mat = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      mat.opacity = 0.15 * Math.sin(cycle * Math.PI);
     });
   });
   return (
@@ -405,7 +413,7 @@ function SteamWisps({
       {phases.map((_, i) => (
         <mesh key={i} position={[0, 0.3, 0]}>
           <sphereGeometry args={[0.22, 8, 8]} />
-          <meshStandardMaterial color="#e5e7eb" transparent opacity={0.2} roughness={1} depthWrite={false} />
+          <meshBasicMaterial color="#f3ede2" transparent opacity={0.12} depthWrite={false} fog />
         </mesh>
       ))}
     </group>
@@ -647,6 +655,7 @@ interface BathhouseInteriorProps {
 }
 
 export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors }: BathhouseInteriorProps) {
+  const canvasQuality = useStaticCanvasQuality(); // MO-360: preset DPR cap + shadow tier
   const onExitRef = useRef(onExit);
   const onRecordKeeperVisitRef = useRef(onRecordKeeperVisit);
   useEffect(() => {
@@ -742,8 +751,8 @@ export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors
       aria-label="The Imperial Bathhouse"
     >
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows={canvasQuality.shadowCasting}
+        dpr={canvasQuality.dpr}
         camera={{ position: [BATHHOUSE_SPAWN_X, 6.4, BATHHOUSE_SPAWN_Z + 8], fov: 55, near: 0.1, far: 120 }}
         gl={{ antialias: false, powerPreference: 'low-power' }}
         onCreated={({ gl }) => {
@@ -752,13 +761,15 @@ export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors
           gl.toneMappingExposure = 1.1;
         }}
       >
-        <color attach="background" args={['#14100d']} />
-        <fog attach="fog" args={['#14100d', 45, 110]} />
-        <ambientLight intensity={0.42} color="#f5e6c8" />
+        <color attach="background" args={['#1a1512']} />
+        {/* Steam haze: fog starts inside the room, not 45 units past it */}
+        <fog attach="fog" args={['#241b14', 10, 28]} />
+        <ambientLight intensity={0.3} color="#f5e6c8" />
+        <hemisphereLight args={['#ffe8c4', '#2a2118', 0.45]} />
         <directionalLight
           position={[6, 10, 4]}
-          intensity={0.3}
-          color="#dfe8ff"
+          intensity={0.55}
+          color="#ffe3c0"
           castShadow
           shadow-mapSize={[1024, 1024]}
           shadow-camera-left={-14}
@@ -772,7 +783,10 @@ export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors
         {/* Room lighting — warm in the caldarium, neutral in the tepidarium, cool in the frigidarium */}
         <pointLight position={[-9, 2.6, 0]} color="#fbbf24" intensity={0.7} distance={11} decay={1.7} />
         <pointLight position={[-3, 2.6, -1]} color="#fde68a" intensity={0.8} distance={11} decay={1.7} />
-        <pointLight position={[3, 2.6, -1]} color="#fb923c" intensity={1.2} distance={12} decay={1.7} />
+        <pointLight position={[3, 2.6, -1]} color="#fb923c" intensity={1.6} distance={12} decay={1.7} />
+        {/* Steam glow over the hot pools (additive halos, no extra lights) */}
+        <GlowHalo position={[3, 1.1, -2.5]} scale={4.2} color="#ffb066" opacity={0.13} />
+        <GlowHalo position={[-3, 1.0, -2.5]} scale={3.4} color="#ffd9a0" opacity={0.1} />
         <pointLight position={[9, 2.6, -1]} color="#60a5fa" intensity={0.9} distance={11} decay={1.7} />
         <BathhouseShell />
         <Pool position={[-3, 0, -2.5]} size={[4.5, 2.5]} waterColor="#7dd3fc" waterY={0.32} />
@@ -808,6 +822,7 @@ export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors
           }}
         />
       </Canvas>
+      <InteriorVignette tint="rgba(24,16,8,0.5)" />
 
       {/* HUD */}
       <div className="pointer-events-none absolute inset-0 z-10">
