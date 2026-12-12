@@ -108,7 +108,15 @@ describe('L5 — deterministic training schedule on the authoritative timeState 
     const handler = app.slice(start, end);
     expect(handler).toContain('isTrainingActionScheduled(profile, stat)');
     expect(handler).toContain('advanceTimeBy(trained, 1)');
-    expect(handler).toContain('saveProfile(timed.profile)');
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper training event
+    // composes onto `timed.profile` and the transaction's one save carries
+    // `keeperProfile` — schedule, clock step and keeper in a single write.
+    expect(handler).toContain(
+      "applyKeeperEvent(timed.profile, { kind: 'training' })",
+    );
+    expect(handler).toContain('saveProfile(keeperProfile)');
+    expect(handler.match(/saveProfile\(/g) ?? []).toHaveLength(1);
+    expect(handler).not.toContain('saveProfile(timed.profile)');
   });
 
   test('TrainingTab renders the same catalogue and disables the resting drill', () => {

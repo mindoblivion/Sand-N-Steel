@@ -21,14 +21,19 @@ describe('phase 1/2 title bootstrap split', () => {
   test('title mount does not preload; Continue/Play is the sole title-stage action', () => {
     expect(app).not.toContain('preloadTitleStage();');
     expect(title).not.toContain('preloadTapStage');
-    expect(bootstrap).toContain('if (!action) preloadTitleStage();');
+    expect(bootstrap).toContain("if (!action || action === 'new-character') preloadTitleStage();");
     expect(bootstrap).toContain("onContinueAdventure={() => launchRuntime('city_3d')}");
-    expect(bootstrap).toContain("onNewCharacter={() => launchRuntime('create_character')}");
+    // SAVE-SAFETY — Play/new-character hands off to App's overwrite gate, never
+    // straight into creation: an unreadable stored save reads as no profile on
+    // the title, and only the gate confirms before it is replaced.
+    expect(bootstrap).toContain("onNewCharacter={() => action('new-character')}");
+    expect(bootstrap).not.toContain("launchRuntime('create_character')");
+    expect(app).toContain("else if (initialTitleAction === 'new-character') handleNewCharacter();");
   });
 
-  test('handoff starts returning players in city and new players in creation', () => {
+  test('handoff starts returning players in city and new players at the creation gate', () => {
     expect(bootstrap).toContain("launchRuntime('city_3d')");
-    expect(bootstrap).toContain("launchRuntime('create_character')");
+    expect(bootstrap).toContain("action('new-character')");
     expect(app).toContain('initialProfile?: PlayerProfile | null');
     expect(app).toContain("currentScreen?: GameScreen");
     expect(app).toContain("useState<GameScreen>(initialScreen)");

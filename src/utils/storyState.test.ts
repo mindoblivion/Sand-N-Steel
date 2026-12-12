@@ -727,12 +727,11 @@ describe('§F the campaign card', () => {
     expect(markup).toContain('data-state="unmet"');
   });
 
-  test('pending gates print the authored pending lines and never their requirement', () => {
-    // LADDER-1E — the pending race gate the card can still show is the
-    // League's top half (Chapter 5): the District final and the League
-    // promotion are evidence gates now, so this profile stands in Chapter 5
-    // by having earned them — a District finish and a District top-2 — plus
-    // every duel gate before them.
+  test('the League top-half gate prints its exact requirement, never a pending line', () => {
+    // Swarm 2026-12-11 — the League top half (Chapter 5) is an evidence gate
+    // on leagueBestFinish now: this profile stands in Chapter 5 having earned
+    // the District gates, with no League finish, so the card prints the exact
+    // 1st-or-2nd requirement instead of the old pending line.
     const base = withDoctoreTest(campaign(midCampaign(3, 700)));
     const profile: PlayerProfile = {
       ...base,
@@ -764,14 +763,13 @@ describe('§F the campaign card', () => {
     };
     const markup = text(markupFor(profile));
     expect(markup).toContain('data-chapter="5"');
-    expect(markup).toContain(PENDING_GATE_LINES.race);
-    expect(markup).toContain('data-state="pending"');
+    expect(markup).not.toContain(PENDING_GATE_LINES.race);
+    expect(markup).toContain('data-story-gate="league-top-half"');
+    expect(markup).toContain('Finish 1st or 2nd in a League race');
+    expect(markup).not.toContain("You stand in the League's top half.");
     // BET-1 — there is no omen pending line any more: the Omen is cut and its
     // gate left `PENDING_GATE_LINES` with it.
     expect(Object.keys(PENDING_GATE_LINES)).toEqual(['race', 'beat']);
-    // The pending line is printed instead of the owning gate's requirement or confirmation.
-    expect(markup).not.toContain("Finish in the League's top half");
-    expect(markup).not.toContain("You stand in the League's top half.");
   });
 
   test('LADDER-1E — a Chapter 3 card with no racing record shows the District final as unmet, never pending', () => {

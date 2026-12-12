@@ -11,6 +11,7 @@ import {
   TAVERN_SPAWN_X,
   TAVERN_SPAWN_Z,
   TAVERN_STATIONS,
+  TAVERN_CAM_YAW,
 } from '../components/3d/TavernInterior';
 
 const scene = readFileSync('src/components/3d/TavernInterior.tsx', 'utf8');
@@ -44,7 +45,7 @@ describe('immersive Roman tavern scene', () => {
   });
 
   test('the room keeps its Roman tavern dressing and readable exit/service controls', () => {
-    for (const feature of ['TimberBeam', 'Amphora', 'TavernTable', 'Bench', 'WallTorch', 'DrinkingCup', 'The Bronze Cup']) {
+    for (const feature of ['TimberBeam', 'Amphora', 'TavernTable', 'Bench', 'WallTorch', 'DrinkingCup', 'The Golden Palm']) {
       expect(scene).toContain(feature);
     }
     expect(scene).toContain('aria-label="Talk to the tavern keeper"');
@@ -72,6 +73,30 @@ describe('immersive Roman tavern scene', () => {
     expect(scene).toContain('position={[0, 0.605, 0]} rotation={[Math.PI / 2, 0, 0]}');
     expect(scene).toContain('position={[0, 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}');
     expect(scene).toContain('position={[0, 1.62, 0.015]} rotation={[Math.PI / 2, 0, 0]}');
+  });
+
+  test('the chase camera faces into the room, city-style, not at the exit wall', () => {
+    // City initial yaw is PI (camera south, looking north): stick/key up walks
+    // into the tavern, right is east. Yaw 0 faced the door and W exited.
+    expect(TAVERN_CAM_YAW).toBe(Math.PI);
+    expect(scene).toContain('const camYaw = useRef(TAVERN_CAM_YAW);');
+    expect(scene).toContain('camera={{ position: [TAVERN_SPAWN_X, 4.2, 7.4]');
+  });
+
+  test('the south wall is raised to 6 with only the door gap open', () => {
+    expect(scene).toContain('boxGeometry args={[5.9, 6, 0.35]}');
+    expect(scene).toContain('position={[0, 5.35, 7.85]}');
+  });
+
+  test('cask hoops ring the cask at three heights, not displaced sideways', () => {
+    expect(scene).toContain('{[0.17, 0.48, 0.79].map((y) => (');
+    expect(scene).toContain('position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}');
+    expect(scene).not.toContain('position={[0, 0.48, z]}');
+  });
+
+  test('Escape leaves the tavern and the dialog is modal', () => {
+    expect(scene).toContain('onEscape: () => setTimeout(() => onExitRef.current(), 0)');
+    expect(scene).toContain('aria-modal="true"');
   });
 
   test('the player walks the tavern like the city, with a joystick and stations', () => {
@@ -118,5 +143,27 @@ describe('tavern floor math', () => {
     }
     expect(nearestTavernStation(5, 4)).toBeNull();
     expect(nearestTavernStation(TAVERN_SPAWN_X, TAVERN_SPAWN_Z)).toBeNull();
+  });
+});
+
+describe('tavern polish (swarm 2026-12-11)', () => {
+  test('the interior name matches the city: Golden Palm, not Bronze Cup', () => {
+    expect(scene).not.toContain('Bronze Cup');
+    expect(scene).toContain('Keeper of the Golden Palm');
+  });
+  test('ceiling and south wall close the room around the door gap', () => {
+    expect(scene).toContain('boxGeometry args={[15, 0.18, 16]}');
+    expect(scene).toContain('position={[0, TAVERN_CEILING, 0]}');
+    expect(scene).toContain('boxGeometry args={[5.9, 6, 0.35]}');
+  });
+  test('cask hoops stack along the cask axis instead of displacing sideways', () => {
+    expect(scene).toContain('{[0.17, 0.48, 0.79].map((y) => (');
+    expect(scene).toContain('position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}');
+    expect(scene).not.toContain('position={[0, 0.48, z]}');
+  });
+  test('Escape leaves and meeting Prisca records the keeper visit', () => {
+    expect(scene).toContain('onEscape: () => setTimeout(() => onExitRef.current(), 0)');
+    expect(scene).toContain("onRecordKeeperVisit?.('aelia_prisca')");
+    expect(app).toContain('onRecordKeeperVisit={handleRecordKeeperVisit}');
   });
 });

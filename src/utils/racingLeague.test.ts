@@ -10,6 +10,9 @@ import {
   resolveLeaguePoints,
   resolveLeaguePrizeAwards,
   resolveLeagueStanding,
+  getTuningUpgradeCost,
+  purchaseTuningUpgrade,
+  resolveChariotTuning,
 } from './racingLeague';
 
 /**
@@ -203,5 +206,20 @@ describe('ECON-2 §D — tier lookup', () => {
   test('getLeagueTier returns the tier, or undefined for an unknown id', () => {
     expect(getLeagueTier(LEAGUE_TIERS[0].id)?.name).toBe('Provincial Track Circuit');
     expect(getLeagueTier(99)).toBeUndefined();
+  });
+});
+
+describe('chariot tuning sanitization (audit 2026-12-11)', () => {
+  test('fractional/malformed stored levels floor and clamp to integers', () => {
+    const profile = { ...createNewProfile('Tuner'), racingTuning: { reinStrength: 2.9, axleDurability: -3, wheelSpikes: '4', staminaConditioning: Number.NaN } } as unknown as PlayerProfile;
+    expect(resolveChariotTuning(profile)).toEqual({ reinStrength: 2, axleDurability: 0, wheelSpikes: 0, staminaConditioning: 0 });
+    expect(getTuningUpgradeCost(2.9)).toBe(getTuningUpgradeCost(2));
+    expect(getTuningUpgradeCost(Number.NaN)).toBe(getTuningUpgradeCost(0));
+  });
+  test('an unknown stat is refused and charges nothing', () => {
+    const profile = { ...createNewProfile('Tuner'), gold: 9999 };
+    const result = purchaseTuningUpgrade(profile, 'warpDrive' as never);
+    expect(result.ok).toBe(false);
+    expect(profile.gold).toBe(9999);
   });
 });

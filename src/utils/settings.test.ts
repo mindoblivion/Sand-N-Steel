@@ -330,6 +330,9 @@ describe('D. Storage — the record round-trips, and the save is untouched', () 
       { sfxVolume: 0.2 },
       { crowdVolume: 0.3 },
       { muted: true },
+      { keeperVoice: false },
+      { cityLighting: 'midday' },
+      { textScale: 'xl' },
       { lefty: true },
       { cameraSensitivity: 9 },
       { vibration: false },
@@ -351,6 +354,24 @@ describe('D. Storage — the record round-trips, and the save is untouched', () 
     expect(Object.keys(store.values).sort()).toEqual(
       [PROFILE_KEY, SETTINGS_STORAGE_KEY, LEGACY_LEFTY_KEY].sort(),
     );
+  });
+
+  test('unknown future fields survive a write; known fields still win', () => {
+    store.values[SETTINGS_STORAGE_KEY] = JSON.stringify({
+      musicVolume: 0.3,
+      screenMotion: 'off',
+      futureHaptics: { pattern: 'laurel' },
+      futureFlag: true,
+    });
+    // Clearing screenMotion must not resurrect the stored value, and the
+    // fields this build does not know must not be dropped by the write.
+    saveSettings({ ...loadSettings(), screenMotion: undefined, musicVolume: 0.6 });
+    const written = JSON.parse(store.values[SETTINGS_STORAGE_KEY]);
+    expect(written.musicVolume).toBe(0.6);
+    expect('screenMotion' in written).toBe(false);
+    expect(written.futureHaptics).toEqual({ pattern: 'laurel' });
+    expect(written.futureFlag).toBe(true);
+    expect(loadSettings().musicVolume).toBe(0.6);
   });
 
   test('a store that refuses to answer is not an error state', () => {

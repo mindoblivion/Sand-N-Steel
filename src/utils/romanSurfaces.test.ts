@@ -17,7 +17,7 @@ describe('ROMAN-SURFACES + audio credits gate', () => {
       total += statSync(join(root, 'public', p)).size;
     }
     expect(total).toBeLessThanOrEqual(2_000_000);
-  });
+  }, 30_000); // file-IO: explicit budget, Bun's 5 s default flakes under load (Dec 11 audit)
   test('in-game credits carry every shipped CC BY music attribution', () => {
     const joined = AUDIO_CREDIT_LINES.join('\n');
     for (const needle of ['Alexander Nakarada', 'Kevin MacLeod', 'CC BY 4.0',

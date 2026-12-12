@@ -253,9 +253,11 @@ describe('D. The sequence', () => {
     expect(appSrc).not.toContain('preloadTitleStage();');
     expect(appSrc).not.toContain('preloadTapStage');
     expect(titleSrc).not.toContain('preloadTapStage');
-    expect(bootstrapSrc).toContain('if (!action) preloadTitleStage();');
+    // Play/new-character still warms stage 1, but hands off to App's overwrite
+    // gate (`new-character`) instead of launching creation directly.
+    expect(bootstrapSrc).toContain("if (!action || action === 'new-character') preloadTitleStage();");
     expect(bootstrapSrc).toContain("onContinueAdventure={() => launchRuntime('city_3d')}");
-    expect(bootstrapSrc).toContain("onNewCharacter={() => launchRuntime('create_character')}");
+    expect(bootstrapSrc).toContain("onNewCharacter={() => action('new-character')}");
   });
 
   test('every wait destination has its own copy, and App mounts one per tier', () => {

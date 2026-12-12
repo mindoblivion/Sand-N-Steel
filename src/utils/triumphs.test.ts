@@ -835,8 +835,14 @@ describe('A8 §K — the one call site, the two doors, the one view mark', () =>
     expect(body).toContain('lowestHealthFraction: resultStats.lowestHealthFraction');
     expect(body).toContain('crowdHypePeak: resultStats.crowdHypePeak');
     // One save: the awards are composed into the profile this write saves.
-    expect(body).toContain('setProfile(awards.profile)');
-    expect(body).toContain('saveProfile(awards.profile)');
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper duel event composes
+    // onto `awards.profile` last, so the ONE set/save pair carries
+    // `keeperProfile` — still one evaluation, still one write (counted).
+    expect(body).toContain('const keeperProfile = applyKeeperEvent(awards.profile, {');
+    expect(body).toContain('setProfile(keeperProfile)');
+    expect(body).toContain('saveProfile(keeperProfile)');
+    expect(body.match(/saveProfile\(/g) ?? []).toHaveLength(1);
+    expect(body).not.toContain('saveProfile(awards.profile)');
     // The herald line the brief fixes word for word.
     expect(body).toContain('The scribes record a new triumph: ');
     // The Library never evaluates: opening it cannot earn a deed.
@@ -845,7 +851,13 @@ describe('A8 §K — the one call site, the two doors, the one view mark', () =>
   });
 
   test('the peak-gold updater rides every write that RAISES gold', () => {
-    expect(app).toContain('withPeakGold(sellItem(profile, item.id))');
+    // KEEPER-ERRANDS REBASE, not a weakening: the sale is named first so the
+    // keeper sell event can read whether it was tempered, and the peak-gold
+    // updater still wraps the sold profile before that event composes onto
+    // it. A refused sale (`sold === profile`, untempered) stays identity
+    // through both, so the handler's early return still skips the write.
+    expect(app).toContain('const sold = sellItem(profile, item.id);');
+    expect(app).toContain('applyKeeperEvent(withPeakGold(sold), {');
     expect(app).toContain('withPeakGold(outcome.profile)');
   });
 

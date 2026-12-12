@@ -75,7 +75,8 @@ describe('L3/L4 — merchant purchase allowance', () => {
     const first = purchaseStorefrontItem(base, 'forge', id);
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    const second = purchaseStorefrontItem(first.profile, 'forge', id);
+    expect(purchaseStorefrontItem(first.profile, 'forge', id)).toEqual({ ok: false, reason: 'already-owned' });
+    const second = purchaseStorefrontItem(first.profile, 'forge', getStorefrontStock('forge')[1]);
     expect(second.ok).toBe(true);
     if (second.ok) expect(second.profile.records?.merchantPurchaseDay).toBeUndefined();
   });
@@ -90,6 +91,9 @@ describe('L3/L4 — merchant purchase allowance', () => {
   test('App uses the atomic transaction and synchronously updates its profile ref', () => {
     const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
     expect(app).toContain('purchaseStorefrontItem(base, shopId, item.id)');
-    expect(app).toContain('profileRef.current = result.profile');
+    // KEEPER-ERRANDS fold: the committed profile is the transaction result
+    // passed through applyKeeperEvent; the ref still updates synchronously.
+    expect(app).toContain("applyKeeperEvent(result.profile, { kind: 'storefrontBuy', shopId })");
+    expect(app).toContain('profileRef.current = keeperProfile');
   });
 });

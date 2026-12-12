@@ -330,6 +330,24 @@ describe('saveProfile — persistence is verified, not assumed', () => {
     });
   });
 
+  test('refuses a profile the loader would quarantine, leaving stored bytes untouched', () => {
+    const good = JSON.stringify(validStoredProfile());
+    const store = makeStore({ [PROFILE_STORAGE_KEY]: good });
+    withStore(store, () => {
+      for (const bad of [
+        { ...validStoredProfile(), gold: undefined },
+        { ...validStoredProfile(), equipped: {} },
+        { name: 'Only a name' },
+        null,
+      ]) {
+        expect(saveProfile(bad as never)).toBe(false);
+        expect(store.data.get(PROFILE_STORAGE_KEY)).toBe(good);
+      }
+      // And the good profile still writes exactly as before.
+      expect(saveProfile(validStoredProfile() as never)).toBe(true);
+    });
+  });
+
   test('returns false when storage silently fails to retain a write', () => {
     const hostile = {
       getItem: () => null,
@@ -459,6 +477,13 @@ describe('§D the wiring — the save is never dropped, and every way in is gate
     // Every route in — the title's tap and all five sign-in fallbacks — goes through
     // the gate. Only the gate itself and the modal's confirm reach creation directly.
     expect((app.match(/beginCharacterCreation\(\);/g) ?? []).length).toBe(6);
+    // The title bootstrap is a route in too: its Play tap must hand off to the
+    // gate (`new-character` → `handleNewCharacter`), never launch creation
+    // directly — an unreadable stored save reads as no profile on the title.
+    const bootstrap = code(load('../TitleBootstrap.tsx'));
+    expect(bootstrap).toContain("onNewCharacter={() => action('new-character')}");
+    expect(bootstrap).not.toContain("launchRuntime('create_character')");
+    expect(app).toContain("else if (initialTitleAction === 'new-character') handleNewCharacter();");
     expect((app.match(/setCurrentScreen\('create_character'\)/g) ?? []).length).toBe(2);
     // The title is told about a quarantined save rather than failing silently.
     expect(app).toContain('saveQuarantineNotice={saveQuarantineNotice}');

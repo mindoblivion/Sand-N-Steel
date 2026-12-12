@@ -552,6 +552,9 @@ describe('T0 §G — the phase profile table (data, provenance, shape)', () => {
       'utils/trainingSchedule.ts',
       // Physical development keys completed training/recovery history to the entry day.
       'utils/physicalDevelopment.ts',
+      // KEEPER-ERRANDS — familiarity reads the exertion DAY (visit throttle,
+      // alms-day mark) and never advances the clock.
+      'utils/keeperErrands.ts',
     ];
     const CLOCK_APIS = [
       'resolveTimeState',
@@ -601,6 +604,7 @@ describe('T0 §G — the phase profile table (data, provenance, shape)', () => {
       'utils/currentPhase.ts',
       'utils/dayRollover.ts',
       'utils/duelPhaseLight.ts',
+      'utils/keeperErrands.ts',
       // BET-1 — `utils/fountainLuck.ts` is deleted with the coin toss.
       // LUDI PHASE A — the calendar reads the clock's DAY (never its phase table).
       'utils/ludiCalendar.ts',
