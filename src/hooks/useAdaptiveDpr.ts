@@ -34,9 +34,9 @@
  *   scene build can never be mistaken for a slow device.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { QualityPreset } from '../services/settings';
+import { getSettings, subscribeSettings, type QualityPreset } from '../services/settings';
 
 export type { QualityPreset };
 
@@ -79,6 +79,41 @@ export const CITY_TIERS: Record<QualityPreset, CityTier> = {
   // Swift skips the shadow-map render pass entirely; ambient lighting remains.
   swift: { dpr: { min: 1.0, max: 1.25, start: 1.0 }, sparkles: 0, shadows: 0, shadowCasting: false },
 };
+
+/**
+ * MO-360 (Dec 11 2026) — the static scenes' share of the tier table. The city,
+ * duel and race canvases adapt DPR from measured frame time; the interiors and
+ * previews used to hard-code `dpr={[1, 1.5]}` + shadows, so a Swift device
+ * (auto-detected cheap hardware, or the player's own choice) still paid the
+ * Balanced pixel count AND the shadow pass in every room, while Cinematic
+ * never got its pixels there. These scenes are small and bounded, so they take
+ * the tier ceiling as a static cap instead of running the adaptive engine:
+ * Swift caps at 1.25 with no shadow pass (−31% pixels at 360×740 vs 1.5, plus
+ * the whole shadow render), Balanced is unchanged at 1.5, Cinematic may use 2.
+ */
+export function staticCanvasDpr(preset: QualityPreset): [number, number] {
+  return [1, CITY_TIERS[preset].dpr.max];
+}
+
+export interface StaticCanvasQuality {
+  readonly preset: QualityPreset;
+  readonly dpr: [number, number];
+  readonly shadowCasting: boolean;
+}
+
+/** The player's current tier for a static canvas, kept live via subscribeSettings. */
+export function useStaticCanvasQuality(): StaticCanvasQuality {
+  const [preset, setPreset] = useState<QualityPreset>(() => getSettings().qualityPreset);
+  useEffect(
+    () => subscribeSettings(() => setPreset(getSettings().qualityPreset)),
+    [],
+  );
+  return {
+    preset,
+    dpr: staticCanvasDpr(preset),
+    shadowCasting: CITY_TIERS[preset].shadowCasting,
+  };
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The engine's numbers
