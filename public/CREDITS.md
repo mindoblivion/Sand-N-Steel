@@ -42,3 +42,5 @@ Font License 1.1; full license texts ship beside the fonts in
 `fonts/OFL-cinzel.txt` and `fonts/OFL-rajdhani.txt`.
 
 Full ledger: docs/license-ledger.md in the source repository.
+
+FONTSOURCE-1: Cinzel/Rajdhani self-hosted via Fontsource (OFL-1.1).
