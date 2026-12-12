@@ -12,13 +12,19 @@ anything into the repo:
 npx --yes @biomejs/biome@2.6.10 lint src
 ```
 
-(Or use a local install: `biome lint src`.) The run is **warn-only**: every
-rule that would default to `error` is demoted to `warn` in `biome.json`, so
-the command exits 0 and can never fail a build. There is deliberately **no
-CI gate** yet.
+(Or use a local install: `biome lint src`, or `bun run lint:biome`.) The run
+is **warn-only except the promoted rules** below: every other rule that would
+default to `error` is demoted to `warn` in `biome.json`. Since Dec 11 2026
+the Environment gate runs the three promoted rules as errors (see Ratchet
+plan); the full warn-only run still exits 0.
 
 Baseline at adoption (Dec 9 2026, after the hooks/deps fix queue):
-**2,009 warnings + 131 infos, 0 errors**, 730 files, ~5 s. The bundle-3
+**2,009 warnings + 131 infos, 0 errors**, 730 files, ~5 s.
+Dec 11 2026 re-measure (CC0/voice tree): **2,017 warnings + 131 infos**,
+733 files — +8 drift, of which 5 were new `useExhaustiveDependencies`
+findings in the CC0/voice files (fixed with reasoned suppressions) and the
+8 `useAriaPropsSupportedByRole` findings were fixed with roles, so the
+promoted set below is at zero. The bundle-3
 report-only run measured 3,487 diagnostics including 705 format and 497
 organize-imports findings; those two are disabled here (see below), and the
 fix queue removed 144 lint findings (30 conditional hooks, 111 exhaustive-
@@ -39,15 +45,14 @@ deps, 3 `aria-selected` outside a tablist).
 Promote rules from `warn` to `error` one at a time, only when the count is
 already zero (or near enough to fix in the same commit), in this order:
 
-1. `correctness/useHookAtTopLevel` — **already 0** after the fix queue.
-   First promotion candidate.
-2. `correctness/useExhaustiveDependencies` — **already 0** (47 diagnostics
-   fixed in code, 64 covered by reasoned `biome-ignore` suppressions at
-   deliberate trigger/mount-once sites). Promote with it; new suppressions
-   must carry a reason, like the existing ones.
-3. `a11y/useAriaPropsSupportedByRole` — 8 left, all `aria-label` on plain
-   `div`s in interior scenes. Fix by giving those elements a role (or
-   removing the label), then promote.
+1. `correctness/useHookAtTopLevel` — **PROMOTED to `error` Dec 11 2026**
+   (0 findings; a conditional-hook probe exits 1).
+2. `correctness/useExhaustiveDependencies` — **PROMOTED Dec 11 2026**
+   (back to 0 after reasoned suppressions in `KeeperPlate.tsx` and
+   `romanSurfaces.ts`; new suppressions must carry a reason).
+3. `a11y/useAriaPropsSupportedByRole` — **PROMOTED Dec 11 2026** (the 8
+   `aria-label`-on-`div` sites gained roles: joystick `application` ×6,
+   loading bar `progressbar`, unchalked line `img`).
 4. `correctness/noUnusedImports` (85) / `noUnusedVariables` (55) — mostly
    mechanical; fix in batches per directory, then promote.
 5. `a11y/useButtonType` (123) — mechanical (`type="button"`), batch fix.
@@ -55,9 +60,13 @@ already zero (or near enough to fix in the same commit), in this order:
    `useImportType` 235, `noArrayIndexKey` 128, …) stays `warn` until a
    dedicated cleanup; these are style/typing debt, not correctness gates.
 
-Only after steps 1–2 are promoted should a CI step be considered, and then
-only as `biome lint src` with the promoted rules as errors — never
-`--error-on-warnings` while thousands of style warnings remain.
+CI: the Environment gate now runs exactly the promoted set —
+`npx --yes @biomejs/biome@2.6.10 lint src --only=correctness/useHookAtTopLevel
+--only=correctness/useExhaustiveDependencies
+--only=a11y/useAriaPropsSupportedByRole` — pinned by
+`src/utils/devEnvironment.test.ts` §F. Never `--error-on-warnings` while
+thousands of style warnings remain. Promote further rules the same way:
+zero first, then `error` in `biome.json` plus a `--only=` flag here.
 
 When Biome becomes a real dependency (Walter's call), pin
 `@biomejs/biome@2.6.10` as a devDependency and add a `lint:biome` script;

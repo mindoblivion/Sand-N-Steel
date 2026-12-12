@@ -35,7 +35,10 @@ tools are recorded separately and must never appear in `dist/` or the AAB.
 
 Shipped music in `public/music/` (7 files, wired via `src/data/musicTracks.ts`).
 Attribution ships in-game (Settings → Credits & licenses, `src/data/credits.ts`)
-and in `public/CREDITS.md`. Edits: trimmed / loop-crossfaded for in-game use.
+and in `public/CREDITS.md`. Edits: trimmed / loop-crossfaded for in-game use;
+Dec 11 2026 five tracks (all except city_explore/defeat_cue) re-encoded
+Vorbis -> Opus 96 kbps constrained VBR in the same .ogg files (MUSIC-OPUS,
+codec change only, no content/attribution change).
 
 | Piece | Source | License | Attribution / NOTICE | Where used |
 |---|---|---|---|---|
@@ -92,3 +95,23 @@ docs.ambientCG.com/license. Attribution optional, credited voluntarily.
 | Piece | Source | License | Attribution / NOTICE | Where used |
 |---|---|---|---|---|
 | Keeper voice lines (60 OGG, 2,505,565 B) | Generated offline, Piper v1.2.0 pinned (MIT, build tool only; never ship binary — piper ≥1.3 is GPL) | Generated audio; voices public domain | en_US-john-medium (LibriVox PD), en_US-ljspeech-medium (LJ Speech PD) | `public/audio/voice/`, played by `src/audio/keeperVoice.ts` on keeper plate open |
+
+## FONTSOURCE-1 (Dec 11 2026, Walter-authorized)
+
+Self-hosted fonts replacing the Google Fonts stylesheet index.html used to
+load (fonts.googleapis.com / fonts.gstatic.com — no longer referenced).
+Weights/subsets are exactly what that stylesheet served: Cinzel 600/800/900
+and Rajdhani 500/600/700, latin + latin-ext. The Dec 9 ui-pack
+(~/workspace/play-readiness-all/ui-pack/) was checked first: it carries
+Cinzel only at 400/700 and no Rajdhani, so the exact weights were fetched
+from the same Fontsource 5.3.1 CDN the pack used; Cinzel's OFL text is the
+pack's copy. License verified OFL-1.1 for both families via
+api.fontsource.org/v1/fonts/<id> (Dec 11 2026). 168,792 bytes in
+`public/fonts/` (12 WOFF2 + fonts.css + 2 OFL texts), precached by
+`public/sw.js`, registered in `src/utils/startupAssets.ts`, credited
+in-game (`src/data/credits.ts`) and in `public/CREDITS.md`.
+
+| Piece | Source | License | Attribution / NOTICE | Where used |
+|---|---|---|---|---|
+| Cinzel 600/800/900 (latin + latin-ext WOFF2, 6 files) | Fontsource 5.3.1, cdn.jsdelivr.net/fontsource/fonts/cinzel@5.3.1/ (upstream github.com/NDISCOVER/Cinzel via google/fonts v26) | OFL-1.1 | Copyright 2020 The Cinzel Project Authors; OFL text ships at `public/fonts/OFL-cinzel.txt` | Display face: headings/.font-serif (`src/index.css`), offline page stack |
+| Rajdhani 500/600/700 (latin + latin-ext WOFF2, 6 files) | Fontsource 5.3.1, cdn.jsdelivr.net/fontsource/fonts/rajdhani@5.3.1/ (upstream Indian Type Foundry via google/fonts v17) | OFL-1.1 | Copyright (c) 2014 Indian Type Foundry; OFL text ships at `public/fonts/OFL-rajdhani.txt` (from google/fonts ofl/rajdhani/OFL.txt) | Body/UI face (`src/index.css`), boot-shell label (`index.html`) |
