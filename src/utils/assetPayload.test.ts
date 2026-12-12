@@ -43,6 +43,11 @@
  * music 4,951,338) chosen over wave1 96 kbps set — ONE set ships.
  * Ear gate: Walter listen-check owed before freeze. Pins tightened:
  * public 32,300,000 / music 5,200,000.
+ * MESH-WIRING (Dec 11 2026, Walter-ordered mesh wave): 23 rigged keeper
+ * figures + 5 arena props wired into interiors, meshopt-optimized
+ * (2,510,760 raw -> 1,034,600 shipped). Deliberate pin raise to measured
+ * +~180KB headroom: public 33,300,000 / GLBs 19,050,000 / models
+ * 17,900,000. Horse tiers NOT shipped (pale-coat defect, +8.78MB raw).
  *
  * Run with: bun test src/utils/assetPayload.test.ts
  */
@@ -103,15 +108,15 @@ describe('COMPRESSION-1B shipping payload pins', () => {
 
   test('shipping GLBs stay within the 1B pin', () => {
     expect(payload.glbCount).toBeGreaterThan(0);
-    expect(payload.glbBytes).toBeLessThanOrEqual(17_950_000);
+    expect(payload.glbBytes).toBeLessThanOrEqual(19_050_000);
   });
 
   test('shipping public/ stays within the 1B pin', () => {
-    expect(payload.publicBytes).toBeLessThanOrEqual(32_300_000);
+    expect(payload.publicBytes).toBeLessThanOrEqual(33_300_000);
   });
 
   test('public/models/ stays within the 1B pin', () => {
-    expect(payload.modelsBytes).toBeLessThanOrEqual(16_800_000);
+    expect(payload.modelsBytes).toBeLessThanOrEqual(17_900_000);
   });
 
   // MUSIC-OPUS: music was the largest non-GLB payload (11,404,407 bytes).
