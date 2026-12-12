@@ -15,6 +15,7 @@ import {
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
 import { CanvasWebGLMonitor } from '../ui/CanvasWebGLMonitor';
+import { ArenaProp, KeeperFigure } from './KeeperFigure';
 import { WebGLContextErrorBoundary } from '../ui/WebGLContextErrorBoundary';
 import { WebGLReadyGuard } from '../ui/WebGLReadyGuard';
 
@@ -407,40 +408,9 @@ function NigerNPC() {
   });
   return (
     <group position={[NIGER_STATION.x, 0, NIGER_STATION.z]} rotation={[0, -Math.PI / 3, 0]}>
-      <mesh position={[-0.14, 0.38, 0]} castShadow>
-        <boxGeometry args={[0.2, 0.76, 0.22]} />
-        <meshStandardMaterial color="#3a2e22" roughness={1} />
-      </mesh>
-      <mesh position={[0.14, 0.38, 0]} castShadow>
-        <boxGeometry args={[0.2, 0.76, 0.22]} />
-        <meshStandardMaterial color="#3a2e22" roughness={1} />
-      </mesh>
-      {/* Editor's white toga with the purple border of his office */}
-      <mesh position={[0, 1.05, 0]} castShadow>
-        <cylinderGeometry args={[0.32, 0.42, 0.85, 12]} />
-        <meshStandardMaterial color="#e8e0cc" roughness={0.92} />
-      </mesh>
-      <mesh position={[0, 1.12, 0.34]} rotation={[0, 0, 0.55]}>
-        <boxGeometry args={[0.62, 0.1, 0.04]} />
-        <meshStandardMaterial color="#5b2a6e" roughness={0.85} />
-      </mesh>
-      {/* The editor's tablet — the lists themselves */}
-      <mesh position={[-0.42, 1.08, 0.14]} rotation={[0.35, 0.2, 0.15]}>
-        <boxGeometry args={[0.36, 0.46, 0.05]} />
-        <meshStandardMaterial color="#8a6a42" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.42, 1.12, 0.05]} rotation={[0.25, 0, -0.3]}>
-        <cylinderGeometry args={[0.09, 0.08, 0.62, 8]} />
-        <meshStandardMaterial color="#e8e0cc" roughness={0.92} />
-      </mesh>
-      <mesh position={[0, 1.72, 0]} castShadow>
-        <sphereGeometry args={[0.22, 14, 14]} />
-        <meshStandardMaterial color="#b9825b" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 1.86, -0.04]}>
-        <sphereGeometry args={[0.225, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
-        <meshStandardMaterial color="#4a4038" roughness={1} />
-      </mesh>
+      {/* MESH-WIRING: rigged KeeperQuintus (Idle, programme tablet + laurel
+          embedded) replaces the procedural box figure; marker kept. */}
+      <KeeperFigure keeperId="quintus_caecilius_niger" position={[0, 0, 0]} />
       <mesh ref={marker} position={[0, 2.5, 0]}>
         <octahedronGeometry args={[0.14]} />
         <meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={1.4} />
@@ -724,6 +694,12 @@ export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit, on
               <Lightformer form="rect" intensity={0.2} color="#7dd3fc" position={[-25, 20, -25]} scale={[20, 20, 1]} target={[0, 0, 0]} />
             </Environment>
             <ArenaShell tex={textures} />
+            {/* MESH-WIRING: lit braziers flanking the gate approach, laurel
+                stand + spare chariot wheel clear of the exit mouth */}
+            <ArenaProp propId="brazier_arena_lit" position={[14, 0, 3.5]} />
+            <ArenaProp propId="brazier_arena_lit" position={[14, 0, -7.5]} />
+            <ArenaProp propId="laurel_wreath_stand" position={[18, 0, -2.8]} rotationY={-Math.PI / 2} />
+            <ArenaProp propId="chariot_wheel_spare" position={[18, 0, 2.8]} rotationY={-Math.PI / 2} />
             <NigerNPC />
             <ColosseumPlayerRig
               onExitRef={onExitRef}

@@ -36,6 +36,7 @@ import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
 import { getKeeper } from '../../data/keepers';
+import { ArenaProp, KeeperFigure } from './KeeperFigure';
 import { TRAINING_ACTIONS } from '../../data/training';
 import { isTrainingActionScheduled } from '../../utils/trainingSchedule';
 import { canDebitGold } from '../../utils/goldTransactions';
@@ -812,6 +813,10 @@ export function GladiatorAcademyInterior({
         <pointLight position={[6, 2.6, 0]} color="#fbbf24" intensity={0.7} distance={10} decay={1.7} />
         <pointLight position={[10, 2.6, -1]} color="#fbbf24" intensity={0.9} distance={10} decay={1.7} />
         <AcademyShell />
+        {/* MESH-WIRING: Rufus at his station, training dummy + lit brazier on the floor */}
+        <KeeperFigure keeperId="aulus_galerius_rufus" position={[10, 0, 2.0]} rotationY={-Math.PI / 2} />
+        <ArenaProp propId="training_dummy" position={[3, 0, -3]} rotationY={Math.PI} />
+        <ArenaProp propId="brazier_arena_lit" position={[-10.5, 0, -4]} />
         <DrillLanes />
         <Mirror position={[-4, 1.4, -4.7]} />
         <Mirror position={[2, 1.4, -4.7]} />

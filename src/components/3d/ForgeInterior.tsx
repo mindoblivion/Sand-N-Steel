@@ -6,6 +6,7 @@ import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
 import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
 import { ContactShadow, GlowHalo, InteriorVignette } from './interiorAtmosphere';
+import { ArenaProp, KeeperFigure } from './KeeperFigure';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free forge math (mirrors ColosseumInterior — unit-testable).     */
@@ -788,6 +789,9 @@ export function ForgeInterior({ onExit, onOpenShop, onOpenTemper, onRecordKeeper
         {/* Warm lantern over the workbench */}
         <pointLight position={[4.4, 2.4, -1.6]} color="#ffb46b" intensity={0.8} distance={11} decay={1.7} />
         <ForgeShell />
+        {/* MESH-WIRING: Sextus at his station + mesh-wave weapon rack at the racks wall */}
+        <KeeperFigure keeperId="sextus_ferratus" position={[4.4, 0, 0.6]} rotationY={Math.PI * 0.75} />
+        <ArenaProp propId="weapon_rack" position={[-6.6, 0, 2.6]} rotationY={Math.PI / 2} />
         <ContactShadow position={[0, 0.012, -4.0]} scale={[6.4, 4.2]} opacity={0.5} />
         <ContactShadow position={[-3.4, 0.012, -2.9]} scale={[2.2, 2.2]} />
         <ContactShadow position={[3.4, 0.012, -2.9]} scale={[2.2, 2.2]} />

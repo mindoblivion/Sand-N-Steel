@@ -6,6 +6,7 @@ import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
 import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
 import { ContactShadow, GlowHalo, InteriorVignette } from './interiorAtmosphere';
+import { KeeperFigure } from './KeeperFigure';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free tavern math (mirrors ForgeInterior — unit-testable).        */
@@ -885,6 +886,11 @@ export function TavernInterior({ onExit, onOpenServices, onRecordKeeperVisit }: 
         }}
       >
         <TavernRoom />
+        {/* MESH-WIRING: Aelia behind the counter station, servers on the floor */}
+        <KeeperFigure keeperId="aelia_prisca" position={[0, 0, -5.9]} rotationY={Math.PI} />
+        <KeeperFigure keeperId="chloe_server" position={[-2.6, 0, 1.2]} rotationY={Math.PI * 0.85} />
+        <KeeperFigure keeperId="flavia_server" position={[2.6, 0, 0.4]} rotationY={Math.PI * 1.1} />
+        <KeeperFigure keeperId="myrrha_server" position={[3.6, 0, -2.6]} rotationY={Math.PI} />
         <TavernPlayerRig
           onExitRef={onExitRef}
           keysRef={keysPressed}

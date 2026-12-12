@@ -7,6 +7,7 @@ import { getKeeper } from '../../data/keepers';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
 import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
 import { ContactShadow, GlowHalo, InteriorVignette } from './interiorAtmosphere';
+import { KeeperFigure } from './KeeperFigure';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free bathhouse math (mirrors ForgeInterior / BountyHallInterior — */
@@ -789,6 +790,8 @@ export function BathhouseInterior({ onExit, onRecordKeeperVisit, startWithRumors
         <GlowHalo position={[-3, 1.0, -2.5]} scale={3.4} color="#ffd9a0" opacity={0.1} />
         <pointLight position={[9, 2.6, -1]} color="#60a5fa" intensity={0.9} distance={11} decay={1.7} />
         <BathhouseShell />
+        {/* MESH-WIRING: Straton at his station */}
+        <KeeperFigure keeperId="straton_of_corinth" position={[-9, 0, 2.2]} rotationY={Math.PI * 0.75} />
         <Pool position={[-3, 0, -2.5]} size={[4.5, 2.5]} waterColor="#7dd3fc" waterY={0.32} />
         <Pool position={[3, 0, -2.5]} size={[5, 3]} waterColor="#38bdf8" waterY={0.3} />
         <Pool position={[9, 0, -2.5]} size={[2.5, 2.5]} waterColor="#1d4ed8" waterY={0.28} />

@@ -4,6 +4,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
 import { useInteriorInput } from '../../hooks/useInteriorInput';
+import { ArenaProp, KeeperFigure } from './KeeperFigure';
 
 /* ------------------------------------------------------------------ */
 /* DOM-free bounty hall math (mirrors ForgeInterior — unit-testable).   */
@@ -881,6 +882,10 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
           shadow-bias={-0.0004}
         />
         <BountyHallShell />
+        {/* MESH-WIRING: Scribonia at the paymaster's cage, Cornelius at his acta, laurel by the board */}
+        <KeeperFigure keeperId="scribonia" position={[6.5, 0, 0.8]} rotationY={-Math.PI / 2} />
+        <KeeperFigure keeperId="cornelius_felix" position={[5.5, 0, -3.5]} rotationY={Math.PI} />
+        <ArenaProp propId="laurel_wreath_stand" position={[-3.6, 0, -4.4]} rotationY={Math.PI} />
         <Torch position={[-8.5, 0, -5.8]} />
         <Torch position={[8.5, 0, -5.8]} />
         <ContractBoard position={[-5.5, 0, -5.9]} />
