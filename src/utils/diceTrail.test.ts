@@ -637,7 +637,7 @@ describe('STORY-5a §G — a trail bout is not a mercy bout', () => {
     // victory BEFORE the awards, and the Acta's settlement now sits between them — the
     // ordering property this test exists for (trail -> awards -> one save) is unchanged.
     const awardsAt = app.indexOf('applyTriumphAwards(ludi.profile, duelTriumphStats)');
-    const saveAt = app.indexOf('saveProfile(awards.profile);');
+    const saveAt = app.indexOf('saveProfile(keeperProfile);', awardsAt); // KEEPER-ERRANDS rebase: errand steps ride the duel's one save
     expect(winAt).toBeGreaterThan(-1);
     expect(awardsAt).toBeGreaterThan(winAt);
     expect(saveAt).toBeGreaterThan(awardsAt);

@@ -439,8 +439,13 @@ describe('CF-5 §D the timing seam is the only thing that moved', () => {
     expect(duel.match(/let fightEnded = false;/g)?.length).toBe(1);
     expect(duel.match(/fightEnded = defender\.health/g)?.length).toBe(1);
     expect(duel.match(/fightEnded = fightEnded \|\|/g)?.length).toBe(1);
-    expect(duel).toMatch(/fightEnded = defender\.health - rawDamage <= 0;/);
-    expect(duel).toMatch(/fightEnded = fightEnded \|\| defender\.health - rawDamage - bonusDamage <= 0;/);
+    // COMBAT-POLISH REBASE, not a weakening: the arena-hazard rider folds
+    // into this blow, so the read subtracts `hazardDamage` too — exactly
+    // the subtraction both HP writes apply (pinned by count), so the
+    // reading still mirrors the damage that actually lands, twin included.
+    expect(duel).toMatch(/fightEnded = defender\.health - rawDamage - hazardDamage <= 0;/);
+    expect(duel).toMatch(/fightEnded = fightEnded \|\| defender\.health - rawDamage - hazardDamage - bonusDamage <= 0;/);
+    expect(duel.match(/prev\.health - rawDamage - hazardDamage/g)?.length).toBe(2);
     // It never writes health, stamina or any outcome of its own.
     expect(duel).not.toMatch(/fightEnded[^\n]*health\s*:/);
     expect(duel).not.toMatch(/setPlayer\([^)]*fightEnded/);

@@ -204,7 +204,10 @@ describe('§C — the Intensive Course', () => {
     expect(APP_SOURCE).toContain('applyIntensiveTraining(profile, stat)');
     expect(APP_SOURCE).toContain('intensiveRefusalLine(result.reason, intensiveCourseCost(profile))');
     expect(APP_SOURCE).toContain('advanceTimeBy(result.profile, 1)');
-    expect(APP_SOURCE).toContain('saveProfile(timed.profile);');
+    // KEEPER-ERRANDS fold: the one save carries the keeper-event profile
+    // derived from the timed profile.
+    expect(APP_SOURCE).toContain("applyKeeperEvent(timed.profile, { kind: 'training' })");
+    expect(APP_SOURCE).toContain('saveProfile(keeperProfile);');
     expect(APP_SOURCE).toContain('intensiveSuccessLine(stat)');
   });
 

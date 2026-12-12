@@ -120,3 +120,20 @@ describe('forge interior render contract', () => {
     expect(SOURCE).toContain('sextus_ferratus');
   });
 });
+
+import { FORGE_LOOK_LINES, SEXTUS_FORGE_REPEAT } from '../components/3d/ForgeInterior';
+
+describe('forge look stations + repeat line (swarm 2026-12-11)', () => {
+  test("Sextus's repeat line matches the keeper registry verbatim", () => {
+    expect(SEXTUS_FORGE_REPEAT).toBe(
+      "Your edge is nicked again. You block with the sharp side, boy — that's what the flat is for.",
+    );
+    expect(SOURCE).toContain('setSextusLine(SEXTUS_FORGE_REPEAT)');
+  });
+  test('furnace, quench and racks are look-only flavour, no mechanic', () => {
+    for (const id of ['furnace', 'quench', 'racks'] as const) {
+      expect(FORGE_LOOK_LINES[id].length).toBeGreaterThan(20);
+    }
+    expect(SOURCE).toContain('else setLookId(s.id);');
+  });
+});

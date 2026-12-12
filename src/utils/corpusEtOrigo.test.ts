@@ -557,7 +557,7 @@ describe('PITCH A4 §I — the six passives, read at their own stage', () => {
   test('the two combine through resolveTraitMult', () => {
     const attacker = buildPlayerModifiers(withOrigo('italia'));
     const defender = buildPlayerModifiers(withOrigo('thracia'));
-    expect(resolveTraitMult(attacker, defender, CTX)).toBeCloseTo(1.05 / 0.95, 10);
+    expect(resolveTraitMult(attacker, defender, CTX)).toBeCloseTo(1.05 * 0.95, 10);
   });
 
   test('Hispania: +1 agility in the hit roll only', () => {

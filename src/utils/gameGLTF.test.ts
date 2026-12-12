@@ -7,7 +7,8 @@
  *   2. that no other non-test file in `src/` imports `useGLTF` from drei
  *      (static or dynamic), so the contract cannot be bypassed by a new
  *      call site reaching for the library default;
- *   3. that no CDN decoder host string exists anywhere in `src/`.
+ *   3. that no CDN decoder host string exists in shipped `src/` source,
+ *      and no decoder path on that host exists anywhere in `src/`.
  *
  * Run with: bun test src/utils/gameGLTF.test.ts
  */
@@ -21,6 +22,8 @@ const SRC_DIR = fileURLToPath(new URL('../', import.meta.url));
 const WRAPPER = join(SRC_DIR, 'utils/gameGLTF.ts');
 // Built dynamically so this fence does not trip over its own needle.
 const CDN_DECODER_HOST = ['gstatic', 'com'].join('.');
+// The decoder path on that host — built dynamically for the same reason.
+const CDN_DECODER_PATH = `${CDN_DECODER_HOST}/draco`;
 
 function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -53,10 +56,20 @@ describe('COMPRESSION-1A-0 — decoder contract fence', () => {
   });
 
   test('no CDN decoder host string exists in src/', () => {
-    const offenders = ALL_FILES.filter((path) =>
+    // FONTSOURCE-1 REBASE, not a weakening: `selfHostedFonts.test.ts` names
+    // the font host (`fonts.` + the CDN host) in a NEGATIVE assertion — a
+    // test literal, never shipped, and not a decoder. The fence therefore
+    // splits by what it actually guards: shipped (non-test) source still
+    // may not contain the host at all, and NO file in src/, tests included,
+    // may contain the decoder path on it.
+    const shippedOffenders = SOURCE_FILES.filter((path) =>
       readFileSync(path, 'utf8').includes(CDN_DECODER_HOST),
     );
-    expect(offenders).toEqual([]);
+    expect(shippedOffenders).toEqual([]);
+    const decoderOffenders = ALL_FILES.filter((path) =>
+      readFileSync(path, 'utf8').includes(CDN_DECODER_PATH),
+    );
+    expect(decoderOffenders).toEqual([]);
   });
 
   test('every model load site uses the wrapper', () => {

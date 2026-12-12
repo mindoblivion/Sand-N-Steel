@@ -372,10 +372,10 @@ describe('S6 §F — the wiring', () => {
   test('App owns the only buy and use writers', () => {
     expect(APP).toContain('const handleBuyConsumable = (item: ConsumableItem) => {');
     expect(APP).toContain('const handleUseConsumable = (itemId: string): boolean => {');
-    expect(APP).toContain('purchaseConsumable(profile, item.id)');
+    expect(APP).toContain('purchaseConsumable(base, item.id)'); // same-tick ref guard rebase
     expect(APP).toContain('consumeItem(profile, itemId)');
     // Both reach the shipped save pair and nothing else writes the record.
-    expect(APP).toContain('saveProfile(result.profile);');
+    expect(APP).toContain('saveProfile(keeperProfile);'); // KEEPER-ERRANDS: deal rides the same save
     expect(HELPER).not.toContain('saveProfile');
     expect(HELPER).not.toContain('localStorage');
   });

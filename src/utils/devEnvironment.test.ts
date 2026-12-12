@@ -86,6 +86,12 @@ describe('§C — the commands the environment depends on exist', () => {
     expect(pkg.scripts.build).toContain('vite build');
     expect(pkg.scripts.build).toContain('check:startup-assets');
     expect(pkg.scripts.lint).toBe('tsc --noEmit');
+    // Dec 11 2026 tests/CI audit: the suite and the Biome ratchet get named
+    // entry points instead of tribal knowledge. test:fast excludes only the
+    // heavy soak/rig files; CI still runs the full `bun test`.
+    expect(pkg.scripts.test).toBe('bun test');
+    expect(pkg.scripts['test:fast']).toContain('bandRepinMeasurement');
+    expect(pkg.scripts['lint:biome']).toBe('npx --yes @biomejs/biome@2.6.10 lint src');
   });
 
   test('one package manager pins the tree: bun owns bun.lock', () => {
@@ -152,8 +158,17 @@ describe('§F — the CI gate runs the environment and gameplay suites', () => {
       'bun run scripts/collisionTests.ts',
       'bun run scripts/combatTests.ts',
       'bun run build',
+      // Biome ratchet: only the promoted-to-error rules gate (docs/biome-lint.md).
+      'npx --yes @biomejs/biome@2.6.10 lint src --only=correctness/useHookAtTopLevel --only=correctness/useExhaustiveDependencies --only=a11y/useAriaPropsSupportedByRole',
     ]) {
       expect({ command, gated: workflow.includes(command) }).toEqual({ command, gated: true });
     }
+  });
+
+  test('the gate is reproducible and bounded: pinned Bun, job timeout', () => {
+    // `bun-version: latest` let a Bun release break main with no repo change.
+    expect(workflow).toContain('bun-version: 1.4.4');
+    expect(workflow).not.toContain('bun-version: latest');
+    expect(workflow).toMatch(/timeout-minutes:\s*25/);
   });
 });

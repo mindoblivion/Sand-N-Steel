@@ -448,7 +448,7 @@ describe('C-8.70C §G — the wiring', () => {
     expect(modeCrowdStartHype('invictus')).toBe(40);
     expect(DUEL_SCENE).toContain('const fateHitHype = Math.round((isCrit ? 18 + critHype : 8) * fateBonuses.crowdHypeMultiplier);');
     expect(DUEL_SCENE).toContain('updateCrowdHype((prev) => Math.min(100, prev + fateHitHype));');
-    expect(DUEL_SCENE).toContain("const tauntHype = 20 + applyPalmaEvent(playerMods.block, 'taunt').hypeAdd;");
+    expect(DUEL_SCENE).toContain("const tauntHype = 20 + applyPalmaEvent(attackerMods.block, 'taunt').hypeAdd;");
     const awards = DUEL_SCENE.match(/updateCrowdHype\(\(prev\)/g) ?? [];
     expect(awards).toHaveLength(5);
   });

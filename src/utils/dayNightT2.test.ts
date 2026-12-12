@@ -292,11 +292,15 @@ describe('E. The wiring: one write point per seam, and refusals advance nothing'
     // and the awards, and the clock still advances before the transaction's ONE write.
     expect(DUEL).toContain('const ludi: LudiSettlement = rewardSettlementAccepted ? settleLudiDeeds(trailProfile, {');
     expect(DUEL).toContain('applyTriumphAwards(ludi.profile, duelTriumphStats)');
-    expect(DUEL).toContain('setProfile(awards.profile);');
-    expect(DUEL).toContain('saveProfile(awards.profile);');
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper duel event composes
+    // onto `awards.profile` last, so the transaction's ONE set/save pair
+    // carries `keeperProfile` and the clock still advances before it.
+    expect(DUEL).toContain('const keeperProfile = applyKeeperEvent(awards.profile, {');
+    expect(DUEL).toContain('setProfile(keeperProfile);');
+    expect(DUEL).toContain('saveProfile(keeperProfile);');
     // The advance is INSIDE the transaction: after the win/loss composition, before the save.
     expect(DUEL.indexOf('} else {')).toBeLessThan(DUEL.indexOf('settleDuelClock('));
-    expect(DUEL.indexOf('settleDuelClock(')).toBeLessThan(DUEL.indexOf('saveProfile(awards.profile)'));
+    expect(DUEL.indexOf('settleDuelClock(')).toBeLessThan(DUEL.indexOf('saveProfile(keeperProfile)'));
     // Nothing on entry, in a render or in an effect can advance it.
     expect(DUEL).not.toContain('advanceTimeBy');
   });
@@ -324,7 +328,12 @@ describe('E. The wiring: one write point per seam, and refusals advance nothing'
     expect(REST.match(/advanceToNextDawn\(/g) ?? []).toHaveLength(1);
     expect(REST.match(/saveProfile\(/g) ?? []).toHaveLength(1);
     expect(REST).toContain('recordPhysicalRecovery(toDawn, resolveTimeState(profile).day)');
-    expect(REST).toContain('const settled = onDayRollover(profile, recovered);');
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper rest event composes
+    // onto the rollover's profile in the same expression, so S5's effect,
+    // the dawn and the keeper step still ride the ONE save below.
+    expect(REST).toContain(
+      "const settled = applyKeeperEvent(onDayRollover(profile, recovered), { kind: 'rest',",
+    );
     expect(REST).toContain('setProfile(settled);');
     expect(REST).toContain('saveProfile(settled);');
     // An unwounded gladiator still buys the night, at S5's own price and nothing else.

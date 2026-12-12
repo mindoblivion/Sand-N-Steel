@@ -574,7 +574,7 @@ describe('CF-3 §D — DuelScene wiring', () => {
     // and the beast's flight stays flat). The count stays five.
     expect(DUEL_SCENE).toContain('const fateHitHype = Math.round((isCrit ? 18 + critHype : 8) * fateBonuses.crowdHypeMultiplier);');
     expect(DUEL_SCENE).toContain('updateCrowdHype((prev) => Math.min(100, prev + fateHitHype));');
-    expect(DUEL_SCENE).toContain('const tauntHype = 20 + applyPalmaEvent(playerMods.block, \'taunt\').hypeAdd;');
+    expect(DUEL_SCENE).toContain('const tauntHype = 20 + applyPalmaEvent(attackerMods.block, \'taunt\').hypeAdd;');
     expect(DUEL_SCENE).toContain('const fateTauntHype = isActorPlayer ? Math.round(tauntHype * fateBonuses.crowdHypeMultiplier) : tauntHype;');
     expect(DUEL_SCENE).toContain('updateCrowdHype((prev) => Math.min(100, prev + fateTauntHype));');
     expect(DUEL_SCENE).toContain('const fateTwinHype = Math.round(TWIN_FANGS_LANDED_HYPE * fateBonuses.crowdHypeMultiplier);');

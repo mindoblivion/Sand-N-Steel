@@ -371,7 +371,12 @@ describe('§H the one call site: the result transaction', () => {
     // profile the awards are then applied to, and the one save still carries everything.
     expect(write).toContain('applyTriumphAwards(ludi.profile, duelTriumphStats)');
     expect(write).toContain('exhibition || !rewardSettlementAccepted');
-    expect(write).toContain('saveProfile(awards.profile)');
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper duel event composes
+    // onto `awards.profile` last, so the one save carries `keeperProfile` —
+    // injury included, for a win and a loss alike, as the count proves.
+    expect(write).toContain('applyKeeperEvent(awards.profile, {');
+    expect(write).toContain('saveProfile(keeperProfile)');
+    expect(write).not.toContain('saveProfile(awards.profile)');
     expect(write).not.toContain('saveProfile(afterInjury)');
     expect(write).not.toContain('saveProfile(settledProfile)');
     expect(write).not.toContain('saveProfile(timedProfile)');

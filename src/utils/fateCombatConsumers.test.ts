@@ -158,8 +158,12 @@ describe('PHASE2-FATECON-2 §C — Shield Savant, post-formula', () => {
   });
 
   test('the fight-ended read still uses the reduced damage', () => {
-    expect(DUEL_SOURCE).toContain('fightEnded = defender.health - rawDamage <= 0;');
-    expect(DUEL_SOURCE).toContain('fightEnded = fightEnded || defender.health - rawDamage - bonusDamage <= 0;');
+    // COMBAT-POLISH REBASE, not a weakening: `hazardDamage` folds into the
+    // same blow, and `rawDamage`/`bonusDamage` still carry the Shield
+    // Savant reduction (the chain pinned above), so the fight-ended read
+    // still uses the reduced damage — hazard included, as the HP writes do.
+    expect(DUEL_SOURCE).toContain('fightEnded = defender.health - rawDamage - hazardDamage <= 0;');
+    expect(DUEL_SOURCE).toContain('fightEnded = fightEnded || defender.health - rawDamage - hazardDamage - bonusDamage <= 0;');
   });
 });
 
