@@ -373,28 +373,16 @@ describe('§D — the rule lives in the shipped paths', () => {
     expect(block).toContain('playerProfile={profile}');
   });
 
-  test('the city scene resolves the door with the helper and has no stored selection at all', () => {
-    expect(citySource).toContain(
-      "import { resolveDoorDuelTarget } from '../../../utils/tierAdvancement';"
-    );
-    expect(citySource).toContain(
-      "} else if (nearbyLoc.tabKey === 'tournament') {"
-    );
-    expect(citySource).toContain('const target = resolveDoorDuelTarget(');
-    expect(citySource).toContain('playerProfile.currentTier,');
-    expect(citySource).toContain('playerProfile.defeatedOpponentIds');
-    expect(citySource).toContain('if (target) onEnterDuel(target.opponent);');
-    const cityCode = citySource
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/\/\/[^\n]*/g, '');
-    expect(cityCode).not.toContain('activeOpponent');
-
-    const interact = citySource.slice(
-      citySource.indexOf('const handleInteract = useCallback(() => {'),
-      citySource.indexOf('const handleStartRace = useCallback')
-    );
-    expect(interact).toContain('resolveDoorDuelTarget(');
-    expect(interact).not.toContain('onEnterDuel(activeOpponent)');
+  test('the Colosseum gate routes to the tournament activity, not an empty arena', () => {
+    expect(citySource).toContain('const handleEnterColosseum = useCallback(() => {');
+    expect(citySource).toContain("onOpenTab('tournament');");
+    expect(citySource).toContain('<ColosseumDoorPanel');
+    expect(citySource).toContain('onEnterColosseum={handleEnterColosseum}');
+    expect(citySource).not.toContain('resolveDoorDuelTarget(');
+    expect(citySource).not.toContain('onEnterArena');
+    expect(appSource).not.toContain("const ColosseumInterior = React.lazy");
+    expect(appSource).not.toContain('setColosseumOpen');
+    expect(appSource).not.toContain('colosseumOpen');
   });
 
   test('the module owns no save, no storage and no clock', () => {
