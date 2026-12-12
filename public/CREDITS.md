@@ -33,4 +33,12 @@ Roman surface textures (stone, marble, cobblestone, sand) from Poly Haven
 KayKit character animations by Kay Lousberg (www.kaylousberg.com),
 released under CC0.
 
+## Fonts (SIL OFL-1.1)
+
+Cinzel — Copyright 2020 The Cinzel Project Authors
+(https://github.com/NDISCOVER/Cinzel). Rajdhani — Copyright (c) 2014
+Indian Type Foundry. Both self-hosted via Fontsource under the SIL Open
+Font License 1.1; full license texts ship beside the fonts in
+`fonts/OFL-cinzel.txt` and `fonts/OFL-rajdhani.txt`.
+
 Full ledger: docs/license-ledger.md in the source repository.

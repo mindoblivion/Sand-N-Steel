@@ -11,7 +11,7 @@
  *   - Cache: `sand-steel-shell-v1` (versioned). `activate` deletes every other
  *     `sand-steel-` cache, so bumping VERSION is a clean swap.
  *   - Precache (on install): "/", "/index.html", "/offline.html", the web app
- *     manifest and the app icons.
+ *     manifest, the app icons and the self-hosted fonts (public/fonts/).
  *   - Navigations: network-first. A success refreshes ONE fixed shell copy
  *     ("/index.html") — never a per-URL or per-query variant, so the cache cannot
  *     grow — and a failure falls back to the cached shell, then to
@@ -52,6 +52,21 @@ const SHELL_ASSETS = [
   '/icons/apple-touch-icon.png',
   '/colosseum_loading.webp',
   '/colosseum_loading.png',
+  // Self-hosted fonts (FONTSOURCE-1): precached so a cold offline launch
+  // renders Cinzel/Rajdhani instead of falling back to device serif/sans.
+  '/fonts/fonts.css',
+  '/fonts/cinzel-latin-600-normal.woff2',
+  '/fonts/cinzel-latin-ext-600-normal.woff2',
+  '/fonts/cinzel-latin-800-normal.woff2',
+  '/fonts/cinzel-latin-ext-800-normal.woff2',
+  '/fonts/cinzel-latin-900-normal.woff2',
+  '/fonts/cinzel-latin-ext-900-normal.woff2',
+  '/fonts/rajdhani-latin-500-normal.woff2',
+  '/fonts/rajdhani-latin-ext-500-normal.woff2',
+  '/fonts/rajdhani-latin-600-normal.woff2',
+  '/fonts/rajdhani-latin-ext-600-normal.woff2',
+  '/fonts/rajdhani-latin-700-normal.woff2',
+  '/fonts/rajdhani-latin-ext-700-normal.woff2',
 ];
 
 /**

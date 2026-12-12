@@ -9,8 +9,9 @@
       The offline screen, served by /sw.js when the app shell cannot be reached.
       Deliberately self-contained: inline styles and one inline handler, no font,
       image or script request of any kind — it has to render with no network at all.
-      The type stack starts at Cinzel (the game's display face, loaded from Google
-      Fonts when online) and falls back to the serif faces already on the device.
+      The type stack starts at Cinzel (the game's self-hosted display face,
+      precached by the service worker when available) and falls back to the
+      serif faces already on the device.
     -->
     <style>
       :root {
