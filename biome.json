@@ -42,15 +42,15 @@
         "useButtonType": "warn",
         "useKeyWithClickEvents": "warn",
         "noStaticElementInteractions": "warn",
-        "useAriaPropsSupportedByRole": "warn",
+        "useAriaPropsSupportedByRole": "error",
         "useSemanticElements": "warn",
         "noLabelWithoutControl": "warn",
         "noSvgWithoutTitle": "warn",
         "noNoninteractiveTabindex": "warn"
       },
       "correctness": {
-        "useHookAtTopLevel": "warn",
-        "useExhaustiveDependencies": "warn",
+        "useHookAtTopLevel": "error",
+        "useExhaustiveDependencies": "error",
         "noUnusedVariables": "warn",
         "noUnusedImports": "warn",
         "noComponentHookFactories": "warn",
