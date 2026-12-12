@@ -23,10 +23,9 @@
  *     (authentication) and Google Drive (the player-directed backup).
  *
  * ── The developer values ─────────────────────────────────────────────────
- * `DEVELOPER_NAME`, `CONTACT_EMAIL` and `POLICY_LAST_UPDATED` are filled in
- * below and mirrored in `docs/play/privacy-policy.md`, but Walter has not yet
- * confirmed them for publication — confirm before hosting the policy or
- * entering its URL in Play Console (see the note in the docs copy).
+ * `DEVELOPER_NAME`, `CONTACT_EMAIL` and `POLICY_LAST_UPDATED` are the
+ * confirmed published values, mirrored in `docs/play/privacy-policy.md` and
+ * hosted at https://mindoblivion.github.io/game-privacy/sand-and-steel/
  * `src/components/legal/LegalPages.tsx` re-uses `CONTACT_EMAIL` for deletion
  * requests rather than declaring a second address.
  */
@@ -38,7 +37,7 @@ export const DEVELOPER_NAME = 'Phatass';
 export const CONTACT_EMAIL = 'phatass731@gmail.com';
 
 /** Developer: the date this policy last changed. Set before publishing. */
-export const POLICY_LAST_UPDATED = 'December 8, 2026';
+export const POLICY_LAST_UPDATED = 'December 11, 2026';
 
 /** One section of the policy: a heading and its paragraphs, in order. */
 export interface PrivacyPolicySection {
