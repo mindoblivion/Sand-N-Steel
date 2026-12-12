@@ -765,6 +765,7 @@ describe('C-8.68C §F — scope: numbers only, dev only, nothing moved', () => {
     // The inventory includes the independently uploaded civilian NPC model.
     // COMBAT-4 added aurelius_champion.glb; PHASE1-SCAEVOLA added scaevola_twice_slain.glb.
     // KAYKIT-2/3 added kaykit_donor.glb (CC0 animation donor, no racing/horse asset).
+    // Mesh-wave (Dec 11 2026) added keepers/ (23 keeper figures) + props/ (5 arena props); horses NOT wired (pale-coat defect).
     expect(readdirSync(repo('public/models')).sort()).toEqual([
       'amazonian.glb',
       'arena_roman.glb',
@@ -772,9 +773,11 @@ describe('C-8.68C §F — scope: numbers only, dev only, nothing moved', () => {
       'civilian.glb',
       'dimachaerus.glb',
       'kaykit_donor.glb',
+      'keepers',
       'lion.glb',
       'minotaur.glb',
       'netfighter.glb',
+      'props',
       'scaevola_twice_slain.glb',
       'weapons',
     ]);

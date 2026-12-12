@@ -383,7 +383,9 @@ describe('§F the deferred District introduction is not built here', () => {
       if (!/\.(ts|tsx)$/.test(entry)) continue;
       if (/\.test\.tsx?$/.test(entry)) continue;
       // K1's keeper registry is DATA, and that entry predates this slice.
-      if (entry === 'data/keepers.ts') continue;
+      // Mesh-wave registry (Dec 11 2026) is likewise DATA: it maps the
+      // hanno_of_carthage keeper id to its figure GLB, no District intro.
+      if (entry === 'data/keepers.ts' || entry === 'data/meshWaveAssets.ts') continue;
       const text = readFileSync(join(SRC_DIR, entry), 'utf8');
       if (/Hanno/.test(text)) offending.push(entry);
     }

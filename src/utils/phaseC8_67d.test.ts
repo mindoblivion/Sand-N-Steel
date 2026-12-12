@@ -996,10 +996,10 @@ describe('C-8.67D §H — the module is a plan, and nothing was rendered', () =>
       expect(MODULE_CODE).not.toContain(forbidden);
     }
     // And the public tree contains no racing horse asset from this phase; civilian.glb is an independently uploaded city character.
-    // COMBAT-4 added aurelius_champion.glb (Aurelius's distinct champion model); PHASE1-SCAEVOLA added scaevola_twice_slain.glb (Scaevola's distinct body); KAYKIT-2/3 added kaykit_donor.glb (CC0 animation donor); the pin below is that inventory.
+    // COMBAT-4 added aurelius_champion.glb (Aurelius's distinct champion model); PHASE1-SCAEVOLA added scaevola_twice_slain.glb (Scaevola's distinct body); KAYKIT-2/3 added kaykit_donor.glb (CC0 animation donor); mesh-wave (Dec 11 2026) added keepers/ + props/ (no horse asset — pale-coat defect, not wired); the pin below is that inventory.
     const models = readdirSync(repo('public/models')).sort();
     expect(models).toEqual([
-      'amazonian.glb', 'arena_roman.glb', 'aurelius_champion.glb', 'civilian.glb', 'dimachaerus.glb', 'kaykit_donor.glb', 'lion.glb', 'minotaur.glb', 'netfighter.glb', 'scaevola_twice_slain.glb', 'weapons',
+      'amazonian.glb', 'arena_roman.glb', 'aurelius_champion.glb', 'civilian.glb', 'dimachaerus.glb', 'kaykit_donor.glb', 'keepers', 'lion.glb', 'minotaur.glb', 'netfighter.glb', 'props', 'scaevola_twice_slain.glb', 'weapons',
     ]);
   });
 
