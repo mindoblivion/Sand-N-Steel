@@ -76,7 +76,7 @@ export const BannerRow: React.FC<BannerRowProps> = ({ playerProfile, onChooseDev
             <button
               type="button"
               onClick={onChooseDevice}
-              className="shrink-0 rounded border border-amber-500/60 px-3 py-1.5 text-[11px] uppercase tracking-wider text-amber-200 hover:bg-amber-500/10"
+              className="shrink-0 min-h-[48px] rounded border border-amber-500/60 px-3 py-1.5 text-[11px] uppercase tracking-wider text-amber-200 hover:bg-amber-500/10"
             >
               Choose device
             </button>

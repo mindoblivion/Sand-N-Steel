@@ -56,7 +56,7 @@ export const DeviceChoosingPanel: React.FC<DeviceChoosingPanelProps> = ({
       <button
         type="button"
         onClick={onDismiss}
-        className="mt-4 w-full rounded border border-amber-600/40 py-2 text-[11px] uppercase tracking-[0.2em] text-amber-200/70 hover:bg-amber-500/10"
+        className="mt-4 w-full min-h-[48px] rounded border border-amber-600/40 py-2 text-[11px] uppercase tracking-[0.2em] text-amber-200/70 hover:bg-amber-500/10"
       >
         Not yet
       </button>

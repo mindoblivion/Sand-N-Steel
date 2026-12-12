@@ -299,7 +299,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
               tabIndex={activeTab === 'identity' ? 0 : -1}
               onClick={() => { sounds.playClick(); setActiveTab('identity'); }}
               aria-selected={activeTab === 'identity'}
-              className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
+              className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-normal sm:tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
                 activeTab === 'identity'
                   ? 'bg-amber-500/30 border border-amber-400 text-amber-200 shadow-md'
                   : 'text-neutral-400 hover:text-amber-300 hover:bg-neutral-900/60'
@@ -318,7 +318,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
               tabIndex={activeTab === 'body' ? 0 : -1}
               onClick={() => { sounds.playClick(); setActiveTab('body'); }}
               aria-selected={activeTab === 'body'}
-              className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
+              className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-normal sm:tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
                 activeTab === 'body'
                   ? 'bg-amber-500/30 border border-amber-400 text-amber-200 shadow-md'
                   : 'text-neutral-400 hover:text-amber-300 hover:bg-neutral-900/60'
@@ -337,7 +337,7 @@ export const CharacterCreation: React.FC<CharacterCreationProps> = ({
               tabIndex={activeTab === 'features' ? 0 : -1}
               onClick={() => { sounds.playClick(); setActiveTab('features'); }}
               aria-selected={activeTab === 'features'}
-              className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
+              className={`min-h-[48px] px-1.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-serif font-bold uppercase tracking-normal sm:tracking-wider flex items-center justify-center gap-1 sm:gap-1.5 transition-all cursor-pointer ${
                 activeTab === 'features'
                   ? 'bg-amber-500/30 border border-amber-400 text-amber-200 shadow-md'
                   : 'text-neutral-400 hover:text-amber-300 hover:bg-neutral-900/60'

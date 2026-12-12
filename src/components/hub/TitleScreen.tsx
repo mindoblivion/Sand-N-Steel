@@ -185,7 +185,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     <main
       ref={containerRef}
       data-title-phase={phase.id}
-      className={`${TITLE_BACKDROP_CLASS} relative w-full h-full min-h-screen flex flex-col items-center justify-center overflow-hidden`}
+      className={`${TITLE_BACKDROP_CLASS} relative w-full h-full min-h-[100dvh] flex flex-col items-center justify-center overflow-hidden`}
     >
         {/* A11Y-1 — the title art carries the game's name visually; screen
             readers get it as the page's single level-one heading. */}
@@ -258,7 +258,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               onOpenSettings();
             }}
             data-title-action="settings"
-            className="absolute top-3 right-3 z-10 min-h-[48px] px-3 rounded-full flex items-center gap-2 bg-black/45 border border-amber-800/50 hover:border-amber-600/70 text-amber-100/90 hover:text-amber-50 font-serif font-bold text-xs uppercase tracking-widest backdrop-blur-sm transition-colors cursor-pointer"
+            className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-[max(0.75rem,env(safe-area-inset-right))] z-10 min-h-[48px] px-3 rounded-full flex items-center gap-2 bg-black/45 border border-amber-800/50 hover:border-amber-600/70 text-amber-100/90 hover:text-amber-50 font-serif font-bold text-xs uppercase tracking-widest backdrop-blur-sm transition-colors cursor-pointer"
           >
             <SettingsIcon className="w-5 h-5" />
             <span>Settings</span>
@@ -312,7 +312,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 aria-label="Dismiss notice"
                 data-title-notice-action="dismiss"
                 onClick={() => setQuarantineNoticeDismissed(true)}
-                className="text-amber-700/80 hover:text-amber-300 cursor-pointer"
+                className="shrink-0 min-h-[48px] min-w-[48px] -m-3 flex items-center justify-center text-amber-700/80 hover:text-amber-300 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -321,7 +321,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         )}
 
         {/* Version label */}
-        <div className="absolute bottom-2 left-2 z-10 font-serif text-[10px] text-amber-200/40 tracking-wider pointer-events-none select-none">
+        <div className="absolute bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-[max(0.5rem,env(safe-area-inset-left))] z-10 font-serif text-[10px] text-amber-200/40 tracking-wider pointer-events-none select-none">
           Alpha 1.0
         </div>
 
@@ -335,7 +335,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           data-title-action="privacy"
-          className="absolute bottom-1 right-2 z-10 min-h-[48px] px-2 flex items-center font-serif text-xs uppercase tracking-[0.2em] text-amber-200/70 hover:text-amber-100 underline decoration-dotted underline-offset-4 transition-colors cursor-pointer"
+          className="absolute bottom-[max(0.25rem,env(safe-area-inset-bottom))] right-[max(0.5rem,env(safe-area-inset-right))] z-10 min-h-[48px] px-2 flex items-center font-serif text-xs uppercase tracking-[0.2em] text-amber-200/70 hover:text-amber-100 underline decoration-dotted underline-offset-4 transition-colors cursor-pointer"
         >
           Privacy
         </a>

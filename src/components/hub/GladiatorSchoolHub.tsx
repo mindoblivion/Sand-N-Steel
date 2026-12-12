@@ -251,7 +251,7 @@ export const GladiatorSchoolHub: React.FC<GladiatorSchoolHubProps> = ({
   const hubInjury = resolveActiveInjury(playerProfile.injury);
 
   return (
-    <div className="relative w-full h-full min-h-screen bg-neutral-950 text-amber-100 flex flex-col select-none overflow-y-auto">
+    <div className="relative w-full h-full min-h-[100dvh] bg-neutral-950 text-amber-100 flex flex-col select-none overflow-y-auto">
       {/* TOP HEADER BAR */}
       <header className="w-full bg-neutral-900/90 border-b border-amber-600/50 p-3 sm:p-4 backdrop-blur-md sticky top-0 z-30 flex justify-between items-center shadow-xl">
         <div className="flex items-center gap-3">
