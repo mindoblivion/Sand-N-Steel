@@ -22,13 +22,16 @@ permissions:
 
 jobs:
   compress-and-verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Install Bun
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
 
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
