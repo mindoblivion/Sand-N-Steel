@@ -1,4 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useStaticCanvasQuality } from '../../../hooks/useAdaptiveDpr';
 import { Canvas } from '@react-three/fiber';
 import { Environment, Lightformer, Sky } from '@react-three/drei';
 import { preloadGameGLTF } from '../../../utils/gameGLTF';
@@ -40,6 +41,7 @@ const BASE_WALK_SPEED = 5.4;
 const SPRINT_SPEED = 11.5;
 
 export const CityBlueprintScene: React.FC = () => {
+  const canvasQuality = useStaticCanvasQuality(); // MO-360: preset DPR cap + shadow tier
   const colliders = useMemo(() => buildBlueprintColliders(CITY_LAYOUT_BLUEPRINT), []);
   const mappingReport = useMemo(() => verifyBlueprintAssetMappings(CITY_LAYOUT_BLUEPRINT), []);
 
@@ -330,8 +332,8 @@ export const CityBlueprintScene: React.FC = () => {
           onFallbackTo2D={goBackToGame}
         >
           <Canvas
-            shadows
-            dpr={[1, 1.5]}
+            shadows={canvasQuality.shadowCasting}
+            dpr={canvasQuality.dpr}
             camera={{ position: [0, 5, 24], fov: 58, near: 0.1, far: 650 }}
             gl={{ antialias: false, powerPreference: 'high-performance' }}
           >
