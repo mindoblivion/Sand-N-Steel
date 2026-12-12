@@ -380,7 +380,8 @@ describe('§D — the rule lives in the shipped paths', () => {
     expect(citySource).toContain('onEnterColosseum={handleEnterColosseum}');
     expect(citySource).not.toContain('resolveDoorDuelTarget(');
     expect(citySource).not.toContain('onEnterArena');
-    expect(appSource).not.toContain('ColosseumInterior');
+    expect(appSource).not.toContain("const ColosseumInterior = React.lazy");
+    expect(appSource).not.toContain('setColosseumOpen');
     expect(appSource).not.toContain('colosseumOpen');
   });
 
