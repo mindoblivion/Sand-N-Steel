@@ -382,7 +382,7 @@ describe('§D — the rule lives in the shipped paths', () => {
     expect(citySource).not.toContain('onEnterArena');
     expect(appSource).not.toContain('ColosseumInterior');
     expect(appSource).not.toContain('colosseumOpen');
-  });;
+  });
 
   test('the module owns no save, no storage and no clock', () => {
     expect(moduleSource).not.toContain('services/storage');
