@@ -68,5 +68,5 @@ describe('shipped character GLB structural integrity', () => {
         clipNames,
       }));
     }
-  });
+  }, 60_000); // parses every shipped rig GLB: explicit budget, Bun's 5 s default flakes under load (Dec 11 audit)
 });
