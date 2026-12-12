@@ -28,7 +28,6 @@ import { CaravanseraiInn } from './CaravanseraiInn';
 import { GrandColosseum } from './GrandColosseum';
 import { ChampionBannerPole } from './ChampionBannerPole';
 import { resolveBanner } from '../../../utils/heraldry';
-import { resolveDoorDuelTarget } from '../../../utils/tierAdvancement';
 import { MerchantHouse } from './MerchantHouse';
 import { ArmorLeatherWorkshop } from './ArmorLeatherWorkshop';
 import { Stable } from './Stable';
@@ -255,8 +254,6 @@ interface CityHubSceneProps {
     shopId?: StorefrontId
   ) => void;
   onEnterTavern: (openServices: () => void) => void;
-    // COLOSSEUM-INTERIOR — open the enterable arena overlay.
-    onEnterColosseum: () => void;
   onEnterForge: () => void;
     // BOUNTY-HALL-INTERIOR — open the enterable bounty hall overlay (TavernInterior pattern).
   onEnterBountyHall: (openServices: () => void) => void;
@@ -430,7 +427,6 @@ export const CityHubScene: React.FC<CityHubSceneProps> = ({
   playerProfile,
   onOpenTab,
   onEnterTavern,
-    onEnterColosseum,
   onEnterForge,
   onEnterBountyHall,
   onEnterBathhouse,
@@ -974,13 +970,6 @@ export const CityHubScene: React.FC<CityHubSceneProps> = ({
     onReadLegendFragment,
   ]);
 
-    const handleColosseumFight = useCallback(() => {
-          sounds.playClick();
-          setColosseumPanel(false);
-          const target = resolveDoorDuelTarget(playerProfile.currentTier, playerProfile.defeatedOpponentIds);
-          if (target) onEnterDuel(target.opponent);
-          else onOpenTab('tournament');
-    }, [playerProfile.currentTier, playerProfile.defeatedOpponentIds, onEnterDuel, onOpenTab]);
     const handleEnterForge = useCallback(() => {
     sounds.playClick();
     setForgePanel(false);
@@ -1030,11 +1019,11 @@ const handleEnterBathhouse = useCallback(() => {
     onEnterAcademy(true);
   }, [onEnterAcademy]);
 
-  const handleEnterArena = useCallback(() => {
-          sounds.playClick();
-          setColosseumPanel(false);
-          onEnterColosseum();
-    }, [onEnterColosseum]);
+  const handleEnterColosseum = useCallback(() => {
+    sounds.playClick();
+    setColosseumPanel(false);
+    onOpenTab('tournament');
+  }, [onOpenTab]);
   
 
   
@@ -2598,10 +2587,9 @@ const handleEnterBathhouse = useCallback(() => {
         )}
       {colosseumPanel && (
               <ColosseumDoorPanel
-                          onEnterArena={handleEnterArena}
-                          onFight={handleColosseumFight}
-                          onClose={() => setColosseumPanel(false)}
-                        />
+                onEnterColosseum={handleEnterColosseum}
+                onClose={() => setColosseumPanel(false)}
+              />
             )}{/* DESKTOP CONTROLS HELPER BAR */}
       <div className="absolute bottom-[calc(var(--hub-safe-bottom)+4.5rem)] sm:bottom-[calc(var(--hub-safe-bottom)+5.5rem)] left-1/2 -translate-x-1/2 pointer-events-none hidden md:flex items-center gap-3 text-[11px] font-mono text-amber-200/85 bg-neutral-950/80 py-1.5 px-4 rounded-xl border border-amber-800/60 backdrop-blur-sm z-10 shadow-lg">
         <span><kbd className="bg-neutral-800 text-amber-300 px-1 py-0.5 rounded border border-neutral-700">W A S D / Arrows</kbd> Move</span>
