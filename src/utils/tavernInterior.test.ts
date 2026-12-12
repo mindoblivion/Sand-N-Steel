@@ -35,12 +35,17 @@ describe('immersive Roman tavern scene', () => {
   });
 
   test('warm multi-source lighting keeps the interior readable', () => {
-    expect(scene).toContain('<ambientLight intensity={0.75} color="#ffdfb2" />');
+    // CANVAS-UPGRADE: lower ambient wash for contrast; warmth now comes from
+    // torches/brazier halos + a real shadow-casting directional (was none).
+    expect(scene).toContain('<ambientLight intensity={0.38} color="#ffdfb2" />');
+    expect(scene).toContain('castShadow');
+    expect(scene).toContain('GlowHalo');
+    expect(scene).toContain('ContactShadow');
     expect(scene).toContain('<hemisphereLight');
     expect(scene).toContain('<directionalLight');
     expect(scene).toContain('<pointLight');
     expect(scene).toContain('toneMappingExposure = 1.22');
-    expect(scene).toContain('dpr={[1, 1.5]}');
+    expect(scene).toContain('dpr={canvasQuality.dpr}'); // MO-360: tier cap (Balanced still 1.5)
     expect(scene).toContain("powerPreference: 'low-power'");
   });
 

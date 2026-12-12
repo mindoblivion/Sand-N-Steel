@@ -564,10 +564,10 @@ describe('F. The privacy text', () => {
     expect(deletion).toContain(RETENTION_STATEMENT.slice(0, 45));
   });
 
-  test('the developer-supplied facts are set (Oct 29 draft values, Dec 8 2026)', () => {
+  test('the developer-supplied facts are set (confirmed values, Dec 11 2026)', () => {
     expect(DEVELOPER_NAME).toBe('Phatass');
     expect(CONTACT_EMAIL).toBe('phatass731@gmail.com');
-    expect(POLICY_LAST_UPDATED).toBe('December 8, 2026');
+    expect(POLICY_LAST_UPDATED).toBe('December 11, 2026');
     for (const value of [DEVELOPER_NAME, CONTACT_EMAIL, POLICY_LAST_UPDATED]) {
       expect(value).not.toContain('set before publishing');
     }

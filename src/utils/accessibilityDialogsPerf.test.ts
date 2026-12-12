@@ -82,12 +82,15 @@ describe('focus indicator and preview DPR caps', () => {
     expect(css).toContain('outline: 2px solid #fbbf24');
   });
 
-  test('preview canvases cap DPR at 1.5 like the interiors', () => {
+  test('preview canvases take the preset DPR cap like the interiors (MO-360)', () => {
     for (const path of [
       'src/components/3d/GladiatorPreview.tsx',
       'src/components/3d/ChariotPreview.tsx',
     ]) {
-      expect(read(path)).toContain('dpr={[1, 1.5]}');
+      const s = read(path);
+      expect(s).toContain('useStaticCanvasQuality');
+      expect(s).toContain('dpr={canvasQuality.dpr}');
+      expect(s).not.toContain('dpr={[1, 1.5]}');
     }
   });
 });
