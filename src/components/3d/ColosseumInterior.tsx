@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useStaticCanvasQuality } from '../../hooks/useAdaptiveDpr';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { ROMAN_SURFACE_PATHS, useRomanTexture } from '../../utils/romanSurfaces';
@@ -600,6 +601,7 @@ export interface ColosseumInteriorProps {
 }
 
 export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit, onRecordKeeperVisit }) => {
+  const canvasQuality = useStaticCanvasQuality(); // MO-360: preset DPR cap + shadow tier
   const onExitRef = useRef(onExit);
   const onRecordKeeperVisitRef = useRef(onRecordKeeperVisit);
   useEffect(() => {
@@ -681,8 +683,8 @@ export const ColosseumInterior: React.FC<ColosseumInteriorProps> = ({ onExit, on
           onFallbackTo2D={onExit}
         >
           <Canvas
-            shadows
-            dpr={[1, 1.5]}
+            shadows={canvasQuality.shadowCasting}
+            dpr={canvasQuality.dpr}
             camera={{ position: [21.9, 3.6, 0], fov: 55, near: 0.1, far: 260 }}
             gl={{ antialias: false, powerPreference: 'low-power' }}
             onCreated={({ gl }) => {

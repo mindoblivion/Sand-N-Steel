@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useStaticCanvasQuality } from '../../hooks/useAdaptiveDpr';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
@@ -751,6 +752,7 @@ interface BountyHallInteriorProps {
 }
 
 export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit }: BountyHallInteriorProps) {
+  const canvasQuality = useStaticCanvasQuality(); // MO-360: preset DPR cap + shadow tier
   const onExitRef = useRef(onExit);
   const onOpenServicesRef = useRef(onOpenServices);
   const onRecordKeeperVisitRef = useRef(onRecordKeeperVisit);
@@ -851,8 +853,8 @@ export function BountyHallInterior({ onExit, onOpenServices, onRecordKeeperVisit
       aria-label="The Bounty & Mercenary Hall"
     >
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows={canvasQuality.shadowCasting}
+        dpr={canvasQuality.dpr}
         camera={{ position: [BOUNTY_HALL_SPAWN_X, 6.4, BOUNTY_HALL_SPAWN_Z + 8], fov: 55, near: 0.1, far: 120 }}
         gl={{ antialias: false, powerPreference: 'low-power' }}
         onCreated={({ gl }) => {

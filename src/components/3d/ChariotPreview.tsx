@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import { useStaticCanvasQuality } from '../../hooks/useAdaptiveDpr';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { useGameGLTF } from '../../utils/gameGLTF';
@@ -113,6 +114,7 @@ const ChariotRig: React.FC<ChariotPreviewProps> = ({ wheelVariant, finish }) => 
 };
 
 export const ChariotPreview: React.FC<ChariotPreviewProps> = ({ wheelVariant, finish }) => {
+  const canvasQuality = useStaticCanvasQuality(); // MO-360: preset DPR cap + shadow tier
   const [frameloopMode, setFrameloopMode] = useState<'demand' | 'always'>('demand');
 
   useEffect(() => {
@@ -138,7 +140,7 @@ export const ChariotPreview: React.FC<ChariotPreviewProps> = ({ wheelVariant, fi
             }
           >
             <Canvas
-              dpr={[1, 1.5]}
+              dpr={canvasQuality.dpr}
               frameloop={frameloopMode}
               camera={{ position: [2.5, 1.6, 3.2], fov: 40, near: 0.1, far: 60 }}
               gl={{ antialias: false, powerPreference: 'high-performance' }}

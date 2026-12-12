@@ -30,6 +30,7 @@
  * the hub data, the bounty precedent).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useStaticCanvasQuality } from '../../hooks/useAdaptiveDpr';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyDeadZone } from '../../utils/joystickDeadZone';
@@ -655,6 +656,7 @@ export function GladiatorAcademyInterior({
   onRecordKeeperVisit,
   startWithTalk,
 }: GladiatorAcademyInteriorProps) {
+  const canvasQuality = useStaticCanvasQuality(); // MO-360: preset DPR cap + shadow tier
   const onExitRef = useRef(onExit);
   const onTrainIntensiveRef = useRef(onTrainIntensive);
   const onOpenCodexRef = useRef(onOpenCodex);
@@ -777,8 +779,8 @@ export function GladiatorAcademyInterior({
       aria-label="The Gladiator Ludus Academy"
     >
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows={canvasQuality.shadowCasting}
+        dpr={canvasQuality.dpr}
         camera={{ position: [ACADEMY_SPAWN_X, 6.4, ACADEMY_SPAWN_Z + 8], fov: 55, near: 0.1, far: 120 }}
         gl={{ antialias: false, powerPreference: 'low-power' }}
         onCreated={({ gl }) => {
