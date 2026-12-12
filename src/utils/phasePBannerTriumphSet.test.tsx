@@ -401,8 +401,11 @@ describe('P-BANNER §E — the surfaces', () => {
     expect(start).toBeGreaterThan(-1);
     const body = APP.slice(start, APP.indexOf('};', start) + 2);
     expect(body).toContain('purchaseChariotPart(profile, partId)');
-    expect(body).toContain('setProfile(result.profile);');
-    expect(body).toContain('saveProfile(result.profile);');
+    // KEEPER-ERRANDS fold: handler persists the keeper-event profile derived
+    // from the transaction result, still in the one save.
+    expect(body).toContain("applyKeeperEvent(result.profile, { kind: 'chariotPartBuy', partId })");
+    expect(body).toContain('setProfile(keeperProfile);');
+    expect(body).toContain('saveProfile(keeperProfile);');
     // The transaction owns the currency; the handler only persists.
     expect(body).not.toContain('fame');
     // And the workshop is still handed that one handler.

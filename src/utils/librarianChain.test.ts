@@ -626,8 +626,8 @@ describe('STORY-5b §E — the exhibition fence, item by item, win and loss', ()
     expect(result).toContain('statPointsGained = xpProgression.statPointsGained;');
     expect(result).toContain('peakCrowdHypeOverall: Math.max(profile.peakCrowdHypeOverall, stats.crowdHypePeak),');
     // One result, one save: the awards' profile IS the transaction's profile.
-    expect(result).toContain('setProfile(awards.profile);');
-    expect(result).toContain('saveProfile(awards.profile);');
+    expect(result).toContain('setProfile(keeperProfile);'); // KEEPER-ERRANDS rebase
+    expect(result).toContain('saveProfile(keeperProfile);'); // KEEPER-ERRANDS rebase
     expect((result.match(/saveProfile\(/g) ?? []).length).toBe(1);
   });
 

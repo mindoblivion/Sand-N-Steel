@@ -281,7 +281,13 @@ describe('C-8.67C §A — reachable from the Imperial Stable route, and nothing 
     expect(buyHandler).toContain('purchaseRacingConfig(profile, horses)');
     expect(buyHandler).not.toContain('selectRacingConfig');
     expect(buyHandler).toContain('if (!result.ok) return;');
-    expect(buyHandler.split('saveProfile(result.profile)')).toHaveLength(2);
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper deal event composes
+    // onto `result.profile` and the handler's one write saves that
+    // `keeperProfile` — still exactly one save, through the helper alone.
+    expect(buyHandler).toContain('applyKeeperEvent(result.profile, {');
+    expect(buyHandler.split('saveProfile(keeperProfile)')).toHaveLength(2);
+    expect(buyHandler.split('saveProfile(')).toHaveLength(2);
+    expect(buyHandler).not.toContain('saveProfile(result.profile)');
     // The handler never touches the balance itself — the helper moves the purse.
     expect(buyHandler).not.toContain('gold');
   });
@@ -299,17 +305,22 @@ describe('C-8.67C §A — reachable from the Imperial Stable route, and nothing 
   test('the two racing handlers are measured alone, so a neighbour cannot count as one', () => {
     const buyHandler = handlerOf(APP, 'handleBuyRacingConfig');
     const selectHandler = handlerOf(APP, 'handleSelectRacingConfig');
-    // Exactly two writes across the racing pair...
-    expect((buyHandler + selectHandler).split('saveProfile(result.profile)')).toHaveLength(3);
+    // Exactly two writes across the racing pair — the buy saves its
+    // keeper-composed profile, the select still saves the helper's...
+    expect((buyHandler + selectHandler).split('saveProfile(')).toHaveLength(3);
+    expect(buyHandler).toContain('saveProfile(keeperProfile)');
+    expect(selectHandler).toContain('saveProfile(result.profile)');
     // ...while the span this guard used to measure — from the buy handler through to
-    // the next UNRELATED handler — holds three, because a neighbouring feature's
-    // handler writes the save between them.  That third write is what made the guard
-    // stale; the per-handler slices above exclude it, which is what this pins.
+    // the next UNRELATED handler — now holds six, because four neighbouring
+    // handlers (view-triumphs, select-title, purchase-triumph, the intensive
+    // course) write the save between them.  Those neighbour writes are what made
+    // the guard stale; the per-handler slices above exclude them, which is what
+    // this pins.
     const staleSpan = APP.slice(
       APP.indexOf('const handleBuyRacingConfig'),
       APP.indexOf('const handleTrainStat')
     );
-    expect(staleSpan.split('saveProfile(result.profile)')).toHaveLength(4);
+    expect(staleSpan.split('saveProfile(')).toHaveLength(7);
   });
 
   test('the section owns no mutation path and reads no storage', () => {

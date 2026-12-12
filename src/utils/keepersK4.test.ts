@@ -39,7 +39,8 @@ import {
 import type { Keeper } from '../data/keepers';
 import type { PlayerProfile } from '../types/game';
 import type { StorefrontId } from '../data/shops';
-import { getStorefrontStock, getVisibleStorefrontStock } from '../data/shops';
+import { getStorefrontStock } from '../data/shops';
+import { resolveStorefrontOffer } from './cityRotation';
 import { getItemById } from '../data/itemsDB';
 import { CONSUMABLES } from '../data/consumables';
 import { TREAT_PRICE, REST_PRICE } from './injury';
@@ -249,7 +250,7 @@ describe('K4 §B precedence: STATE > NIGHT > own, on both surfaces', () => {
       'const displayedKeeperLine = stateLine || (shopIsNight && nightLine ? nightLine : keeperLine);'
     );
     // Read where the plate reads it: the same expression K1 pinned.
-    expect(shop).toContain('{keeper && <KeeperPlate keeper={keeper} line={displayedKeeperLine} />}');
+    expect(shop).toContain('<KeeperPlate keeper={keeper} line={displayedKeeperLine} />'); // KEEPER-ERRANDS rebase
   });
 
   test('CityHubScene puts the state line in front, frozen at the greeting’s own moment', () => {
@@ -303,7 +304,9 @@ describe('K4 §C the triggers', () => {
   test('broke — the floor is the counter’s own cheapest purchasable price, from data', () => {
     const fresh = profile();
     const gearFloor = (shopId: StorefrontId): number => {
-      const ids = getVisibleStorefrontStock(shopId, fresh);
+      // Today's rendered offer, not the whole catalogue: the merchant's
+      // rotating window is the shelf the purse is judged against.
+      const ids = resolveStorefrontOffer(fresh, shopId);
       expect(ids.length, shopId).toBeGreaterThan(0);
       return Math.min(...ids.map((id) => getItemById(id)!.price));
     };

@@ -139,8 +139,8 @@ describe('K4-surface §B every other visit speaks exactly as it did before', () 
   test('a broke plate still lists the counter’s stock and prices unchanged', () => {
     const page = html(profile({ gold: 5 }), 'bazaar');
     // The transaction surface is exactly the S6 ladder: 20 and 90, both disabled.
-    expect(page).toContain('Buy (20 Gold)');
-    expect(page).toContain('Buy (90 Gold)');
+    expect(page).toContain('Need 20 Gold');
+    expect(page).toContain('Need 90 Gold');
     expect(page).toContain('disabled');
   });
 });

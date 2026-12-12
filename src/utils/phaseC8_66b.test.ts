@@ -757,7 +757,14 @@ describe('C-8.66B §E — cosmetic selection, preview purity and combat isolatio
     );
     expect(chariotHandlers).toContain('purchaseChariotPart');
     expect(chariotHandlers).toContain('equipChariotPart');
-    expect(chariotHandlers).toContain('saveProfile(result.profile)');
+    // KEEPER-ERRANDS REBASE, not a weakening: each handler composes its
+    // keeper event onto `result.profile` and saves that one
+    // `keeperProfile` — two handlers, two compositions, two writes, and no
+    // direct save of the helper's profile remains.
+    expect(chariotHandlers.match(/applyKeeperEvent\(result\.profile,/g) ?? []).toHaveLength(2);
+    expect(chariotHandlers.match(/saveProfile\(keeperProfile\)/g) ?? []).toHaveLength(2);
+    expect(chariotHandlers.match(/saveProfile\(/g) ?? []).toHaveLength(2);
+    expect(chariotHandlers).not.toContain('saveProfile(result.profile)');
     // The chariot handlers never touch gold directly — the helper does that.
     expect(chariotHandlers).not.toContain('gold');
   });

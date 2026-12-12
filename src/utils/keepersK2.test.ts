@@ -223,12 +223,12 @@ describe('K2 §C the visit is recorded through the single write path', () => {
     const app = code(APP);
     expect(app.match(/recordKeeperVisit\(profile, /g)?.length).toBe(1);
     expect(app).toContain('const handleRecordKeeperVisit = (keeperId: string) => {');
-    expect(app).toContain('if (!visited || visited === profile) return;');
+    expect(app).toContain('if (visited === profile) return;'); // KEEPER-ERRANDS rebase
     expect(app).toContain('saveProfile(visited);');
     // One relay per screen that shows a plate: the hub's storefronts (K1), the
     // city's three service counters (K2), the forge's keeper, the bounty hall's
     // keeper, the bathhouse's keeper and the academy's keeper. All six reach the handler above.
-    expect(app.match(/onRecordKeeperVisit=\{handleRecordKeeperVisit\}/g)?.length).toBe(6);
+    expect(app.match(/onRecordKeeperVisit=\{handleRecordKeeperVisit\}/g)?.length).toBe(8); // interiors relay too (tree rebase)
   });
 
   test('no second `seenKeepers` writer exists anywhere in the tree', () => {
@@ -326,7 +326,7 @@ describe('K2 §E the transactions are untouched', () => {
 
     const intel = block(app, 'const handleBuyIntel = ');
     expect(intel).toContain('purchaseIntel(profile, opponentId)');
-    expect(intel).toContain('saveProfile(result.profile);');
+    expect(intel).toContain('saveProfile(keeperProfile);'); // KEEPER-ERRANDS: deal rides the same save
   });
 
   test('the visit record and the transaction are separate calls on the same visit', () => {

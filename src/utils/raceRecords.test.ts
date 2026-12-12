@@ -533,3 +533,14 @@ describe('LADDER-1E Part 3 — the best-time normalization', () => {
     expect(resolveNormalizedRaceTime(Number.NaN, 12500, 10000)).toBeNaN();
   });
 });
+
+describe('settlement league-points sanitization (audit 2026-12-11)', () => {
+  test('malformed stored points read as 0, never propagate', () => {
+    for (const bad of [-500, 12.5, '900', Number.POSITIVE_INFINITY, Number.NaN]) {
+      const profile = { ...createNewProfile('Points'), racing: { leaguePoints: bad } } as never;
+      const result = settleRaceCompletion(profile, 2, 180000, 'victory', 1, 'district', 1);
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.profile.racing?.leaguePoints).toBe(50);
+    }
+  });
+});

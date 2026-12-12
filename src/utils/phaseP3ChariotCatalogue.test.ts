@@ -400,23 +400,24 @@ const isTest = (file: string): boolean => /\.test\.(ts|tsx)$/.test(file);
 const PRODUCTION_FILES = walk(SRC_ROOT).filter((file) => !isTest(file));
 const rel = (file: string): string => file.slice(SRC_ROOT.length + 1);
 
-describe('P3 §E — raceEffect is inert data nothing in production reads', () => {
+describe('P3 §E — raceEffect is read only by its one consumption module', () => {
   test('the sweep covers real production modules (it is not vacuous)', () => {
     expect(PRODUCTION_FILES.length).toBeGreaterThan(100);
     expect(PRODUCTION_FILES.some((f) => f.endsWith('/data/chariotParts.ts'))).toBe(true);
     expect(PRODUCTION_FILES.some((f) => f.endsWith('/utils/chariotLoadout.ts'))).toBe(true);
   });
 
-  test('only the catalogue file mentions raceEffect; every other production module is clear of it', () => {
+  test('only the catalogue and chariotRaceEffect mention raceEffect', () => {
     const mentioning = PRODUCTION_FILES.filter((file) =>
       stripComments(readFileSync(file, 'utf8')).includes('raceEffect')
     ).map(rel);
-    expect(mentioning).toEqual(['data/chariotParts.ts']);
+    expect(mentioning.sort()).toEqual(['data/chariotParts.ts', 'utils/chariotRaceEffect.ts']);
   });
 
   test('none of the effect-name keys is read anywhere in production outside the catalogue file', () => {
     for (const file of PRODUCTION_FILES) {
       if (file.endsWith('/data/chariotParts.ts')) continue;
+      if (file.endsWith('/utils/chariotRaceEffect.ts')) continue;
       const code = stripComments(readFileSync(file, 'utf8'));
       for (const key of ['horseComfort', 'durability', 'stability']) {
         expect(code.includes(key), `${rel(file)} reads ${key}`).toBe(false);

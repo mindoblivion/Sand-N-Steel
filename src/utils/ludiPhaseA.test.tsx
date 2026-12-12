@@ -596,10 +596,16 @@ describe('LUDI E §E — one Favour per alms-day, at a successful offering only'
     const body = handler.slice(0, handler.indexOf('};') + 2);
     const alms = body.indexOf('leaveShrineAlms(profile)');
     const refusal = body.indexOf('if (!result.ok) return result;');
-    const save = body.indexOf('saveProfile(result.profile)');
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper alms event composes
+    // onto `result.profile` after the refusal guard, and the one save
+    // carries `keeperProfile` — a refused offering reaches neither.
+    const keeper = body.indexOf('applyKeeperEvent(result.profile, {');
+    const save = body.indexOf('saveProfile(keeperProfile)');
     expect(alms).toBeGreaterThan(-1);
     expect(refusal).toBeGreaterThan(alms);
-    expect(save).toBeGreaterThan(refusal);
+    expect(keeper).toBeGreaterThan(refusal);
+    expect(save).toBeGreaterThan(keeper);
+    expect(body.match(/saveProfile\(/g) ?? []).toHaveLength(1);
     // The price lives in the calendar, the debit precedes the Favour, and the
     // transaction — not the handler — owns the once-per-day rule.
     const calendar = code('utils/ludiCalendar.ts');

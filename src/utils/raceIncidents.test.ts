@@ -1049,3 +1049,25 @@ describe('raceIncidents — the save boundary (no save writes in this slice)', (
     expect(scene, 'RaceScene must never touch localStorage').not.toContain('localStorage');
   });
 });
+
+describe('raceIncidents — incident fault is fixed at fire time (audit 2026-12-11)', () => {
+  test('hub-catch drag runs its full duration after the rigs separate', () => {
+    const state = createIncidentStewardState('league');
+    const a = rigPose('player', { name: 'You' });
+    const b = rigPose('rival-b', { name: 'Rufus of the Russata', x: 46.74, u: 1.5 });
+    let elapsedMs = 4000;
+    let out = stepTicks(state, [a, b], elapsedMs, 2); elapsedMs = out.elapsedMs;
+    for (let i = 0; i < 14; i++) { b.x -= 0.06; b.u -= 0.06; out = stepTicks(state, [a, b], elapsedMs, 1); elapsedMs = out.elapsedMs; }
+    out = stepTicks(state, [a, b], elapsedMs, 60); elapsedMs = out.elapsedMs;
+    expect(ofType(out.entries, 'hub-catch')).toHaveLength(1);
+    // Separate completely: separation must not cut the incident short.
+    b.x = 52; b.u = 4;
+    const effects = stepIncidentSteward(state, { rigs: [a, b], rung: 'league', elapsedMs, lap: 2 }).effects;
+    expect(effects.get('rival-b')?.dragScale).toBe(RACE_INCIDENT_CONFIG.hubCatchDragScale);
+    expect(effects.get('player')?.dragScale).toBe(RACE_INCIDENT_CONFIG.scrapeDragScale);
+    // Past the duration it releases.
+    out = stepTicks(state, [a, b], elapsedMs, 120);
+    const clear = stepIncidentSteward(state, { rigs: [a, b], rung: 'league', elapsedMs: out.elapsedMs, lap: 2 }).effects;
+    expect(clear.get('rival-b')?.dragScale).toBe(1);
+  });
+});

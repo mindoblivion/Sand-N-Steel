@@ -246,11 +246,11 @@ describe('K3-SHRINE §D the visit records through App’s one write path', () =>
     const app = code(APP);
     expect(app.match(/recordKeeperVisit\(profile, /g)?.length).toBe(1);
     expect(app).toContain('const handleRecordKeeperVisit = (keeperId: string) => {');
-    expect(app).toContain('if (!visited || visited === profile) return;');
+    expect(app).toContain('if (visited === profile) return;'); // KEEPER-ERRANDS rebase
     expect(app).toContain('saveProfile(visited);');
     // The hub's storefronts (K1), the city's plated counters (K2 + this slice), the
     // forge's own plate, the bounty hall’s keeper, the bathhouse’s keeper and the academy’s keeper: six relays into the one handler above.
-    expect(app.match(/onRecordKeeperVisit=\{handleRecordKeeperVisit\}/g)?.length).toBe(6);
+    expect(app.match(/onRecordKeeperVisit=\{handleRecordKeeperVisit\}/g)?.length).toBe(8); // interiors relay too (tree rebase)
   });
 });
 

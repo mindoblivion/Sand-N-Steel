@@ -596,9 +596,16 @@ describe('CH-5 §G — the wiring', () => {
     // (the clock seam runs on the composed profile), and A8 REBASED it once more: the
     // award composition runs on that profile and the one save is `awards.profile`.  The
     // ORDER this pins is unchanged — the earn check still sits before the write.
-    expect(APP.indexOf('applyPalmaEarns(updatedProfile)')).toBeLessThan(
-      APP.indexOf('saveProfile(awards.profile)'),
-    );
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper duel event composes
+    // onto `awards.profile` and the one save is `keeperProfile`. The search
+    // is scoped from the earn check — `keeperProfile` is now the save name
+    // in earlier handlers too, and an unscoped first-match would measure a
+    // neighbour. The ORDER is unchanged: earn, then keeper, then the write.
+    const earnAt = APP.indexOf('applyPalmaEarns(updatedProfile)');
+    const keeperAt = APP.indexOf('applyKeeperEvent(awards.profile, {', earnAt);
+    const saveAt = APP.indexOf('saveProfile(keeperProfile)', earnAt);
+    expect(keeperAt).toBeGreaterThan(earnAt);
+    expect(saveAt).toBeGreaterThan(keeperAt);
     // The result screen is told what unlocked.
     expect(APP).toContain('palmaEarned={duelResult.palmaEarned}');
   });

@@ -477,8 +477,12 @@ describe('Phase 2 §F — the real App duel-result transaction', () => {
     expect(result).toContain('levelAfter: awards.profile.level');
     expect(result).toContain('const rankAfter = deriveRank(awards.profile);');
     expect(result).toContain('rankAfter,');
-    expect(result).toContain('setProfile(awards.profile);');
-    expect(result).toContain('saveProfile(awards.profile);');
+    // KEEPER-ERRANDS REBASE, not a weakening: the keeper duel event composes
+    // onto `awards.profile` last, so the one saved profile is
+    // `keeperProfile` — progression included, still exactly one write.
+    expect(result).toContain('applyKeeperEvent(awards.profile, {');
+    expect(result).toContain('setProfile(keeperProfile);');
+    expect(result).toContain('saveProfile(keeperProfile);');
     expect(result.split('saveProfile(').length - 1).toBe(1);
   });
 

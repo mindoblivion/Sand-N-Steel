@@ -426,7 +426,9 @@ describe('K1 §G the storefront renders the plate', () => {
     // DAY/NIGHT T3 REBASE — the plate still heads the storefront with the keeper's line;
     // what it is handed is now the DISPLAYED line, which is the keeper's by day and the
     // night clerk's after dark. The greeting rules this test protects are unchanged.
-    expect(shop).toContain('{keeper && <KeeperPlate keeper={keeper} line={displayedKeeperLine} />}');
+    // KEEPER-ERRANDS REBASE: the plate now heads a block with the errand card under it.
+    expect(shop).toContain('<KeeperPlate keeper={keeper} line={displayedKeeperLine} />');
+    expect(shop).toContain('<KeeperErrandCard keeper={keeper} profile={profile} />');
     expect(shop).toContain('keeper.firstVisitLine');
     expect(shop).toContain('selectRepeatLine(keeper, 2)');
     // The greeting is decided once per counter, so the save landing mid-visit
@@ -443,7 +445,8 @@ describe('K1 §G the storefront renders the plate', () => {
 
     const app = code('App.tsx');
     expect(app.match(/recordKeeperVisit\(profile, /g)?.length).toBe(1);
-    expect(app).toContain('if (!visited || visited === profile) return;');
+    // KEEPER-ERRANDS REBASE: familiarity visit rides the same write.
+    expect(app).toContain('if (visited === profile) return;');
     expect(app).toContain('saveProfile(visited);');
 
     const hub = code('components/hub/GladiatorSchoolHub.tsx');

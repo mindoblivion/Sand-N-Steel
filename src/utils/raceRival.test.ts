@@ -1,7 +1,7 @@
 // @ts-ignore — bun:test is available at runtime via bun test
 import { describe, expect, test } from 'bun:test';
 import { CIRCUS_AXIS_X } from './collisionShapes';
-import { getRivalRoute, getRaceRivalSpeed, RACE_ROUTE_LENGTH, resolveFieldFinishOrder } from './raceRival';
+import { getRivalRoute, getRaceRivalSpeed, projectRivalFinishMs, RACE_ROUTE_LENGTH, resolveFieldFinishOrder, rivalHasFinishedRace } from './raceRival';
 
 // LADDER-1B2 — the clocks retired. The route is now the rival driver's
 // reference path (rivalDriver.ts), not a clock pose source; getRaceRivalPose
@@ -152,6 +152,38 @@ describe('LADDER-1B — the field finish order', () => {
     expect(resolveFieldFinishOrder([
       { id: 'player', name: 'Spartacus', finishMs: -1, isPlayer: true },
       field[1],
+    ])).toBeNull();
+  });
+});
+
+describe('multi-lap rival finish + projection (audit 2026-12-11)', () => {
+  test('a rival finishes only on the final lap, never lap 1 of 3/5', () => {
+    expect(rivalHasFinishedRace(1, 3)).toBe(false);
+    expect(rivalHasFinishedRace(2, 3)).toBe(false);
+    expect(rivalHasFinishedRace(3, 3)).toBe(true);
+    expect(rivalHasFinishedRace(4, 5)).toBe(false);
+    expect(rivalHasFinishedRace(5, 5)).toBe(true);
+    expect(rivalHasFinishedRace(1, 1)).toBe(true);
+    expect(rivalHasFinishedRace(Number.NaN, 3)).toBe(false);
+  });
+  test('projection counts every remaining lap, not one route length', () => {
+    const pace = RACE_ROUTE_LENGTH / 60; // 60 s/lap
+    // Lap 1 done of 3, at the line: two full laps remain.
+    expect(projectRivalFinishMs({ playerElapsedMs: 180000, completedLaps: 1, routeDistance: 0, totalLaps: 3, paceCap: pace })).toBeCloseTo(300000, 6);
+    // Final lap, half driven: half a lap remains.
+    expect(projectRivalFinishMs({ playerElapsedMs: 180000, completedLaps: 2, routeDistance: RACE_ROUTE_LENGTH / 2, totalLaps: 3, paceCap: pace })).toBeCloseTo(210000, 6);
+    // Malformed progress fails closed to a full race remaining.
+    expect(projectRivalFinishMs({ playerElapsedMs: 0, completedLaps: 'x', routeDistance: Number.NaN, totalLaps: 3, paceCap: pace })).toBeCloseTo(180000, 6);
+    expect(projectRivalFinishMs({ playerElapsedMs: 0, completedLaps: 0, routeDistance: 0, totalLaps: 3, paceCap: 0 })).toBe(Number.POSITIVE_INFINITY);
+  });
+  test('duplicate ids / second player mint no places', () => {
+    expect(resolveFieldFinishOrder([
+      { id: 'player', name: 'You', finishMs: 1000, isPlayer: true },
+      { id: 'player', name: 'You', finishMs: 2000, isPlayer: false },
+    ])).toBeNull();
+    expect(resolveFieldFinishOrder([
+      { id: 'player', name: 'You', finishMs: 1000, isPlayer: true },
+      { id: 'rival', name: 'R', finishMs: 2000, isPlayer: true },
     ])).toBeNull();
   });
 });
