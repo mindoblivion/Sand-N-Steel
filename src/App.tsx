@@ -269,7 +269,7 @@ export function App({ initialProfile = null, currentScreen: initialScreen = 'tit
   // Keep the supplied artwork over the title-to-creator transition until the preview GLB is ready.
   const [characterCreationTransitioning, setCharacterCreationTransitioning] = useState(false);
   const [tavernOpen, setTavernOpen] = useState(false);
-  /* FORGE-INTERIOR — the smithing forge overlay (ColosseumInterior pattern). */
+  /* FORGE-INTERIOR — the smithing forge overlay. */
   const [forgeOpen, setForgeOpen] = useState(false);
   const [bountyHallOpen, setBountyHallOpen] = useState(false);
   const [bathhouseOpen, setBathhouseOpen] = useState(false);
